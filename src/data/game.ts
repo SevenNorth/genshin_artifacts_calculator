@@ -1,0 +1,104 @@
+import names from '@gdt/game-data/data/text/names-zh-CN.json'
+import english from '@gdt/game-data/data/text/names-en.json'
+import coverageJson from '@gdt/game-data/data/missing-images.json'
+import { artifactImage, characterImages, weaponImages, travelerIcon } from '@gdt/game-data/images'
+import { imageUrlOf, type ImageCoverage } from '@gdt/game-data/image-url'
+import { characterInfo, weaponInfo } from '@gdt/game-data/catalog'
+import { computeStats } from '@gdt/game-data/stats'
+import type { Artifact, Character, Metric, Panel, Slot, Weapon } from '../domain/types'
+
+export { characterInfo, weaponInfo }
+type Section = 'characters' | 'weapons' | 'sets' | 'stats' | 'elements' | 'weaponTypes'
+export function gameName(section: Section, key: string): string {
+  const cn = names[section] as Record<string, string>
+  const en = english[section] as Record<string, string>
+  return cn?.[key] ?? en?.[key] ?? key
+}
+// Same coverage format used by teyvat.me; avoid importing its unrelated data loaders.
+const imageData = coverageJson as unknown as { missing?: string[]; hosted?: string[] } | string[]
+const coverage: ImageCoverage = Array.isArray(imageData)
+  ? { missing: new Set(imageData), hosted: new Set() }
+  : { missing: new Set(imageData.missing ?? []), hosted: new Set(imageData.hosted ?? []) }
+export function icon(kind: 'character' | 'weapon' | 'artifact', key: string, slot?: Slot): string {
+  const name =
+    kind === 'character'
+      ? key.startsWith('Traveler')
+        ? travelerIcon('F')
+        : characterImages(key)?.icon
+      : kind === 'weapon'
+        ? weaponImages(key)?.[0]
+        : artifactImage(key, slot ?? 'flower')
+  return imageUrlOf(name, coverage)
+}
+export const slotNames: Record<Slot, string> = {
+  flower: '生之花',
+  plume: '死之羽',
+  sands: '时之沙',
+  goblet: '空之杯',
+  circlet: '理之冠',
+}
+export const metricNames: Record<Metric, string> = {
+  hp: '生命值',
+  atk: '攻击力',
+  def: '防御力',
+  em: '元素精通',
+  critRate: '暴击率',
+  critDmg: '暴击伤害',
+  er: '元素充能效率',
+  healing: '治疗加成',
+  physicalDmg: '物理伤害加成',
+  pyro: '火伤加成',
+  hydro: '水伤加成',
+  electro: '雷伤加成',
+  cryo: '冰伤加成',
+  anemo: '风伤加成',
+  geo: '岩伤加成',
+  dendro: '草伤加成',
+}
+export function formatMetric(key: Metric, n: number): string {
+  return ['hp', 'atk', 'def', 'em'].includes(key)
+    ? Math.round(n).toLocaleString('zh-CN')
+    : `${n.toFixed(1)}%`
+}
+export function statName(key: string): string {
+  return (
+    gameName('stats', key) +
+    (key.endsWith('_') && ['hp_', 'atk_', 'def_'].includes(key) ? '百分比' : '')
+  )
+}
+export function formatSub(key: string, value: number): string {
+  return `${value}${key.endsWith('_') ? '%' : ''}`
+}
+export function panel(character: Character, weapon: Weapon | null, artifacts: Artifact[]): Panel {
+  const s = computeStats(character, weapon, artifacts)
+  return {
+    hp: s.hp,
+    atk: s.atk,
+    def: s.def,
+    em: s.em,
+    critRate: s.critRate,
+    critDmg: s.critDmg,
+    er: s.er,
+    healing: s.healing,
+    physicalDmg: s.physicalDmg,
+    ...s.elementalDmg,
+  }
+}
+export const mainOptions = {
+  sands: ['hp_', 'atk_', 'def_', 'eleMas', 'enerRech_'],
+  goblet: [
+    'hp_',
+    'atk_',
+    'def_',
+    'eleMas',
+    'physical_dmg_',
+    'pyro_dmg_',
+    'hydro_dmg_',
+    'electro_dmg_',
+    'cryo_dmg_',
+    'anemo_dmg_',
+    'geo_dmg_',
+    'dendro_dmg_',
+  ],
+  circlet: ['hp_', 'atk_', 'def_', 'eleMas', 'critRate_', 'critDMG_', 'heal_'],
+}

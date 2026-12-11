@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest'
+import { computeStats } from '@gdt/game-data/stats'
+import { compareBuilds, filterPool, rate, solve, validateConfig } from '../src/domain/solver'
+import {
+  defaultConfig,
+  type Artifact,
+  type BuildResult,
+  type Inventory,
+  type Panel,
+  type SearchConfig,
+} from '../src/domain/types'
+import { inventoryFixture } from './fixtures'
+
+function config(): SearchConfig {
+  return {
+    ...defaultConfig(),
+    characterKey: 'RaidenShogun',
+    weaponId: 'w0',
+    targets: [
+      { key: 'er', min: 260, max: 310 },
+      { key: 'critRate', min: 65, max: 85 },
+    ],
+  }
+}
+function bruteForce(inventory: Inventory, c: SearchConfig): BuildResult[] {
+  const pools = filterPool(inventory, c),
+    all: BuildResult[] = [],
+    chosen: Artifact[] = []
+  function visit(d: number) {
+    if (d < 5) {
+      for (const a of pools[d]!) {
+        chosen.push(a)
+        visit(d + 1)
+        chosen.pop()
+      }
+      return
+    }
+    const counts = new Map<string, number>()
+    for (const a of chosen) counts.set(a.setKey, (counts.get(a.setKey) ?? 0) + 1)
+    if (c.setMode === 'four' && (counts.get(c.setA) ?? 0) < 4) return
+    if (c.setMode === 'twoTwo' && ((counts.get(c.setA) ?? 0) < 2 || (counts.get(c.setB) ?? 0) < 2))
+      return
+    const s = computeStats(inventory.characters[0]!, inventory.weapons[0]!, chosen)
+    const stats: Panel = {
+      hp: s.hp,
+      atk: s.atk,
+      def: s.def,
+      em: s.em,
+      critRate: s.critRate,
+      critDmg: s.critDmg,
+      er: s.er,
+      healing: s.healing,
+      physicalDmg: s.physicalDmg,
+      ...s.elementalDmg,
+    }
+    const rating = rate(stats, c)
+    if (c.includeNear || rating.distance === 0)
+      all.push({ ids: chosen.map((a) => a.id), stats, ...rating })
+  }
+  visit(0)
+  return all.sort((a, b) => compareBuilds(a, b, c)).slice(0, c.count)
+}
+describe('full-pool optimizer', () => {
+  for (const mode of ['any', 'four', 'twoTwo'] as const)
+    for (const direction of ['asc', 'desc'] as const) {
+      it(`agrees with exhaustive official-formula search: ${mode}, ${direction}`, () => {
+        const inv = inventoryFixture(3),
+          c = config()
+        c.setMode = mode
+        c.setA = 'EmblemOfSeveredFate'
+        c.setB = 'GladiatorsFinale'
+        c.direction = direction
+        const actual = solve(inv, c)
+        expect(actual.complete).toBe(true)
+        expect(actual.results).toEqual(bruteForce(inv, c))
+      })
+    }
+  it('retains nearest misses when no build can reach the target', () => {
+    const inv = inventoryFixture(),
+      c = config()
+    c.targets = [{ key: 'er', min: 1000, max: null }]
+    const r = solve(inv, c)
+    expect(r.results).toHaveLength(10)
+    expect(r.results.every((x) => x.gaps[0]?.side === 'min')).toBe(true)
+    expect(r.results).toEqual(bruteForce(inv, c))
+    c.includeNear = false
+    expect(solve(inv, c).results).toEqual([])
+  })
+  it('keeps equality at rounded panel boundaries', () => {
+    const inv = inventoryFixture(),
+      c = config()
+    const first = solve(inv, c).results[0]!
+    c.targets = [{ key: 'er', min: first.stats.er, max: first.stats.er }]
+    c.includeNear = false
+    expect(solve(inv, c).results).toEqual(bruteForce(inv, c))
+  })
+  it('honors hard filters and detects empty slots', () => {
+    const inv = inventoryFixture(),
+      c = config()
+    c.equipped = 'free'
+    c.minLevel = 16
+    c.maxLevel = 16
+    c.mains.sands = ['atk_']
+    expect(filterPool(inv, c).every((p) => p.length === 1)).toBe(true)
+    expect(solve(inv, c).results).toHaveLength(1)
+    c.mains.goblet = ['hp_']
+    expect(solve(inv, c).results).toHaveLength(0)
+  })
+  it('rejects incompatible weapons and inverted target ranges', () => {
+    const inv = inventoryFixture(),
+      c = config()
+    inv.weapons[0]!.key = 'IronSting'
+    expect(() => validateConfig(inv, c)).toThrow('武器')
+    inv.weapons[0]!.key = 'EngulfingLightning'
+    c.targets = [{ key: 'er', min: 200, max: 100 }]
+    expect(() => validateConfig(inv, c)).toThrow('下限')
+  })
+  it('marks deadline-limited searches as incomplete', () => {
+    const inv = inventoryFixture(7),
+      c = config()
+    c.targets = [{ key: 'er', min: 1000, max: null }]
+    let clock = 0
+    for (const a of inv.artifacts) {
+      a.setKey = 'EmblemOfSeveredFate'
+      a.level = 20
+      a.substats = [{ key: 'critDMG_', value: 7.8 }]
+    }
+    const r = solve(inv, c, undefined, () => {
+      clock += 20000
+      return clock
+    })
+    expect(r.complete).toBe(false)
+    expect(r.results.length).toBeGreaterThan(0)
+  })
+  it('has no repeated physical item within a build, while keeping identical copies distinct', () => {
+    const inv = inventoryFixture(),
+      c = config()
+    inv.artifacts.push({ ...inv.artifacts[0]!, id: 'duplicate-copy' })
+    const r = solve(inv, c)
+    expect(r.results).toEqual(bruteForce(inv, c))
+    expect(r.results.every((x) => new Set(x.ids).size === 5)).toBe(true)
+  })
+  it('sorts feasible results before near results, supports scalar ordering', () => {
+    const inv = inventoryFixture(),
+      c = config()
+    c.sortBy = 'atk'
+    c.targets = []
+    for (const direction of ['asc', 'desc'] as const) {
+      c.direction = direction
+      expect(solve(inv, c).results).toEqual(bruteForce(inv, c))
+    }
+  })
+})
