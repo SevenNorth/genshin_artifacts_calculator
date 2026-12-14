@@ -68,7 +68,9 @@
   border-width: 2px;
   background-color: #64748b;
 }
+html,
 body {
+  overflow: hidden;
   margin: 0;
 }
 a {
@@ -542,6 +544,8 @@ code {
 }
 main {
   --content-padding-block: 32px;
+  /* 让内容区内的绝对定位元素随主区域滚动，避免撑大文档。 */
+  position: relative;
   scrollbar-gutter: stable;
   flex: 1;
   min-height: 0;

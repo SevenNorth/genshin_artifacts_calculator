@@ -266,6 +266,7 @@ const rows = computed(() =>
 }
 .scrolls-x {
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
 }
 .scrolls-x thead {
