@@ -357,7 +357,8 @@ code {
   top: 10px;
 }
 .app-shell {
-  min-height: 100vh;
+  height: 100dvh;
+  overflow: clip;
 }
 .sidebar {
   position: fixed;
@@ -476,11 +477,12 @@ code {
 }
 .workspace {
   margin-left: 218px;
-  min-height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
 .topbar {
+  flex-shrink: 0;
   height: 72px;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -510,12 +512,18 @@ code {
   align-items: center;
 }
 main {
-  padding: 32px;
-  max-width: 1680px;
-  width: 100%;
-  margin: 0 auto;
   flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 32px max(32px, (100% - 1616px) / 2);
   outline: 0;
+}
+main > search {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  max-block-size: 50%;
+  overflow: auto;
 }
 .page-heading {
   display: flex;
@@ -2498,15 +2506,15 @@ dialog::backdrop {
   gap: 8px;
   flex: 1;
   min-width: 0;
-  white-space: nowrap;
 }
 .brand-mark {
-  width: 30px;
-  height: 33px;
+  flex: 0 0 32px;
+  height: 32px;
   border-radius: 8px;
   box-shadow: none;
 }
 .sidebar-toggle {
+  flex-shrink: 0;
   min-width: 28px;
   padding: 4px;
 }
@@ -2589,30 +2597,6 @@ dialog::backdrop {
 .ui-panel-body {
   padding: 20px;
 }
-@media (min-width: 901px) {
-  .sidebar-collapsed .sidebar {
-    width: 64px;
-  }
-  .sidebar-collapsed .workspace {
-    margin-left: 64px;
-  }
-  .sidebar-collapsed .brand {
-    display: none;
-  }
-  .sidebar-collapsed .brand-row {
-    justify-content: center;
-  }
-  .sidebar-collapsed .sidebar nav a {
-    justify-content: center;
-    padding: 12px 5px;
-  }
-  .sidebar-collapsed .sidebar nav a > span {
-    display: none;
-  }
-  .sidebar-collapsed .sidebar-toggle {
-    min-width: 34px;
-  }
-}
 @media (min-width: 481px) and (max-width: 900px) {
   .brand-row {
     justify-content: center;
@@ -2675,11 +2659,15 @@ dialog::backdrop {
   }
 }
 @media (min-width: 481px) {
+  .sidebar-collapsed {
+    --collapsed-sidebar-width: 76px;
+  }
   .sidebar-collapsed .sidebar {
-    width: 64px;
+    width: var(--collapsed-sidebar-width);
+    padding-inline: 12px;
   }
   .sidebar-collapsed .workspace {
-    margin-left: 64px;
+    margin-left: var(--collapsed-sidebar-width);
   }
   .sidebar-collapsed .brand {
     display: none;
@@ -2688,8 +2676,12 @@ dialog::backdrop {
     justify-content: center;
   }
   .sidebar-collapsed .sidebar nav a {
+    align-self: center;
     justify-content: center;
-    padding: 12px 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 10px;
   }
   .sidebar-collapsed .sidebar nav a > span {
     display: none;

@@ -28,7 +28,6 @@ const routes = [
 const router = createRouter({
   history: createWebHashHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
 })
 router.afterEach((to) => {
   document.title = `${to.meta.title} · 圣遗物计算器`

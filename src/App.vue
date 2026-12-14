@@ -6,7 +6,7 @@ import {
   Sparkles,
   UsersRound,
   Sword,
-  Flower2,
+  Gem,
   History,
   Bookmark,
   Upload,
@@ -32,7 +32,7 @@ const navigation = [
   { path: '/optimizer', name: '配装计算', icon: Sparkles },
   { path: '/characters', name: '角色', icon: UsersRound, count: 'characters' },
   { path: '/weapons', name: '武器', icon: Sword, count: 'weapons' },
-  { path: '/artifacts', name: '圣遗物', icon: Flower2, count: 'artifacts' },
+  { path: '/artifacts', name: '圣遗物', icon: Gem, count: 'artifacts' },
   { path: '/snapshots', name: '快照管理', icon: History },
   { path: '/saved', name: '收藏方案', icon: Bookmark },
 ] as const
@@ -67,6 +67,7 @@ watch(
   async () => {
     mobileOpen.value = false
     await nextTick()
+    mainTitle.value?.scrollTo(0, 0)
     mainTitle.value?.focus({ preventScroll: true })
   },
 )
