@@ -2,6 +2,8 @@
 
 包名：`genshin_artifacts_calculator`。Vue 3 + TypeScript + Vite + Pinia + Vue Router 的纯前端工具，无登录、无业务后端。
 
+项目协作：[项目目标](PROJECT.md)、[开发规则](AGENTS.md)、[工作记录](TASKS.md)。
+
 ## 运行
 
 ```sh
