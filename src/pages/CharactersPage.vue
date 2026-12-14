@@ -266,6 +266,7 @@ async function optimize(c: CharacterView) {
       v-model:sort="sort"
       v-model:ascending="ascending"
       :characters="visible"
+      :page="page"
       :friendship="sorts.includes('friendship')"
       @open="selectedKey = $event"
       @optimize="optimize"

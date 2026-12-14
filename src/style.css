@@ -10,6 +10,7 @@
   --surface: #fff;
   --sunken: #f1f5f9;
   --line: #e2e8f0;
+  --scrollbar-thumb: #cbd5e1;
   --ink: #0f172a;
   --muted: #64748b;
   --secondary: #475569;
@@ -26,6 +27,7 @@
   --surface: #1e293b;
   --sunken: #162033;
   --line: #334155;
+  --scrollbar-thumb: #475569;
   --ink: #f1f5f9;
   --muted: #94a3b8;
   --secondary: #cbd5e1;
@@ -38,6 +40,33 @@
 }
 * {
   box-sizing: border-box;
+}
+/* Chromium 同时设置标准属性时会覆盖自定义滑块。 */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  min-width: 40px;
+  min-height: 40px;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: var(--scrollbar-thumb) padding-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background-color: #64748b;
 }
 body {
   margin: 0;
@@ -513,6 +542,7 @@ code {
 }
 main {
   --content-padding-block: 32px;
+  scrollbar-gutter: stable;
   flex: 1;
   min-height: 0;
   overflow: auto;

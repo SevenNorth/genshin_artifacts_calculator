@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ArrowDown, Calculator, Heart } from 'lucide-vue-next'
 import { hasCharacterStats } from '@gdt/game-data/stats'
 import { characterGrowth } from '../../data/character-growth'
@@ -14,11 +14,54 @@ import { locale, t } from '../../i18n'
 import GameIcon from '../GameIcon.vue'
 import TalentChips from './TalentChips.vue'
 
-const props = defineProps<{ characters: CharacterView[]; friendship: boolean }>()
+const props = defineProps<{ characters: CharacterView[]; friendship: boolean; page: number }>()
 defineEmits<{ open: [key: string]; optimize: [character: CharacterView] }>()
 const sort = defineModel<CharacterSort>('sort', { required: true })
 const ascending = defineModel<boolean>('ascending', { required: true })
 const container = ref<HTMLDivElement>()
+let stopTracking: () => void
+
+onMounted(() => {
+  const box = container.value!
+  const main = box.closest('main')!
+  const filters = main.querySelector('search')!
+  const table = box.querySelector('table')!
+  const head = table.tHead!
+
+  // 横向滚动容器会改变 sticky 的参照物，只有表格放不下时才手动移动表头。
+  function moveHead() {
+    const bounds = table.getBoundingClientRect()
+    const offset = filters.getBoundingClientRect().bottom - bounds.top
+    const shift = Math.max(0, Math.min(offset, bounds.height - head.offsetHeight))
+    head.style.transform = `translateY(${shift}px)`
+  }
+
+  function updateLayout() {
+    const scrollsHorizontally = table.offsetWidth > box.clientWidth
+    box.classList.toggle('scrolls-x', scrollsHorizontally)
+    head.style.setProperty('--filter-height', `${filters.getBoundingClientRect().height}px`)
+    if (scrollsHorizontally) {
+      main.addEventListener('scroll', moveHead, { passive: true })
+      moveHead()
+    } else {
+      main.removeEventListener('scroll', moveHead)
+      head.style.transform = ''
+    }
+  }
+
+  const observer = new ResizeObserver(updateLayout)
+  observer.observe(filters)
+  observer.observe(box)
+  observer.observe(table)
+  const stopReset = watch([() => props.page, sort, ascending], () => main.scrollTo(0, 0))
+  stopTracking = () => {
+    stopReset()
+    observer.disconnect()
+    main.removeEventListener('scroll', moveHead)
+  }
+})
+onBeforeUnmount(() => stopTracking())
+
 const columns = computed(
   () =>
     [
@@ -42,7 +85,6 @@ const columns = computed(
 function sortBy(key: CharacterSort) {
   ascending.value = sort.value === key ? !ascending.value : key === 'name'
   sort.value = key
-  if (container.value) container.value.scrollTop = 0
 }
 const compact = computed(
   () => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }),
@@ -218,11 +260,17 @@ const rows = computed(() =>
 </template>
 <style scoped>
 .roster-table-wrap {
-  overflow: auto;
-  max-block-size: 75dvh;
-  overscroll-behavior-x: contain;
+  overflow: clip;
   container-type: inline-size;
   padding: 0;
+}
+.scrolls-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.scrolls-x thead {
+  position: relative;
+  inset-block-start: auto;
 }
 table {
   inline-size: 100%;
@@ -248,7 +296,7 @@ td {
 }
 thead {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: calc(var(--filter-height, 0px) - var(--content-padding-block));
   z-index: 2;
   color: var(--secondary);
 }

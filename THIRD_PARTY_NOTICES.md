@@ -6,6 +6,8 @@ Source: https://github.com/tawan475/teyvat.me-tracker
 
 Reference commit: e0fa7aa4ba7a49095666f644d56a4bdd799b72c5
 
+The global scrollbar styles in `src/style.css` adapt `apps/tracker/src/assets/main.css`. The character table header adapts `apps/tracker/src/lib/sticky-head.ts` for the local main scroll container and filter panel.
+
 `src/components/ui/UiEmpty.vue`, `UiStat.vue`, and `UiPanel.vue` are adapted from this project. Local changes simplify props and dependencies, use local CSS instead of Tailwind utility classes, and remove server / account / internationalization / sticky-toolbar coupling. The slate, indigo and amber palette and IndexedDB storage approach also follow this project. Whole account views were not copied because they depend on the original API, shared codecs, live-sync and account contexts.
 
 `src/components/ui/UiSelect.vue` adapts the original native-select wrapper, grouped options, attribute forwarding and Lucide chevron, using local CSS. `src/components/AppearanceButton.vue` adapts `components/shell/AppearanceButton.vue` and the language controls in `components/settings/AppearanceControls.vue`: the Globe button opens a native dialog with the two locally supported languages, saved to the local workspace.
