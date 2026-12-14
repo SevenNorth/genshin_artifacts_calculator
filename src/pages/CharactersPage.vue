@@ -30,6 +30,7 @@ import CharacterModal from '../components/characters/CharacterModal.vue'
 import CharacterTable from '../components/characters/CharacterTable.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
+import UiStickyFilters from '../components/ui/UiStickyFilters.vue'
 import { loadCharacterGrowth } from '../data/character-growth'
 
 defineEmits<{ import: [] }>()
@@ -156,7 +157,7 @@ async function optimize(c: CharacterView) {
       {{ t('detailsError') }}
       <button type="button" class="text-button" @click="loadGrowth">{{ t('retry') }}</button>
     </p>
-    <search class="panel roster-toolbar" :aria-label="t('characterFilters')">
+    <UiStickyFilters class="panel roster-toolbar" :aria-label="t('characterFilters')">
       <div class="roster-toolbar-top">
         <div class="search-field roster-search">
           <Search :size="18" aria-hidden="true" /><label
@@ -250,7 +251,7 @@ async function optimize(c: CharacterView) {
           </button>
         </div>
       </div>
-    </search>
+    </UiStickyFilters>
     <div v-if="view === 'grid'" class="roster-grid">
       <CharacterCard
         v-for="c in visible"

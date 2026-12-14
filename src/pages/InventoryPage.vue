@@ -15,6 +15,7 @@ import { SLOTS, type Weapon } from '../domain/types'
 import GameIcon from '../components/GameIcon.vue'
 import ArtifactCard from '../components/ArtifactCard.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
+import UiStickyFilters from '../components/ui/UiStickyFilters.vue'
 const props = defineProps<{ kind: 'weapons' | 'artifacts' }>()
 defineEmits<{ import: [] }>()
 const store = useWorkspace(),
@@ -112,7 +113,7 @@ function compatible(w: Weapon) {
     >
   </section>
   <template v-else
-    ><search class="panel inventory-filters" aria-label="背包筛选">
+    ><UiStickyFilters class="panel inventory-filters" aria-label="背包筛选">
       <div class="search-field">
         <SearchIcon :size="18" /><label :for="`search-${kind}`" class="visually-hidden"
           >搜索{{ titles[kind] }}</label
@@ -154,7 +155,7 @@ function compatible(w: Weapon) {
           </select></label
         ></template
       >
-    </search>
+    </UiStickyFilters>
     <div class="list-summary">
       <span
         ><SlidersHorizontal :size="14" />筛选出 {{ count }}
