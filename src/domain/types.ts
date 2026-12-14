@@ -128,6 +128,7 @@ export interface Workspace {
   saved: SavedBuild[]
   theme: 'light' | 'dark'
   sidebarCollapsed?: boolean
+  locale?: 'zh-CN' | 'en'
 }
 export function defaultConfig(): SearchConfig {
   return {

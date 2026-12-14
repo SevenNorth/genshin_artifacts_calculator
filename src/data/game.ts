@@ -6,19 +6,21 @@ import { imageUrlOf, type ImageCoverage } from '@gdt/game-data/image-url'
 import { characterInfo, weaponInfo } from '@gdt/game-data/catalog'
 import { computeStats } from '@gdt/game-data/stats'
 import type { Artifact, Character, Metric, Panel, Slot, Weapon } from '../domain/types'
+import { locale, type Locale } from '../i18n'
 
 export { characterInfo, weaponInfo }
 type Section = 'characters' | 'weapons' | 'sets' | 'stats' | 'elements' | 'weaponTypes'
-export function gameName(section: Section, key: string): string {
+export function gameName(section: Section, key: string, language: Locale = locale.value): string {
   const cn = names[section] as Record<string, string>
   const en = english[section] as Record<string, string>
-  return cn?.[key] ?? en?.[key] ?? key
+  return (language === 'en' ? en?.[key] : cn?.[key]) ?? en?.[key] ?? key
 }
 // Same coverage format used by teyvat.me; avoid importing its unrelated data loaders.
 const imageData = coverageJson as unknown as { missing?: string[]; hosted?: string[] } | string[]
 const coverage: ImageCoverage = Array.isArray(imageData)
   ? { missing: new Set(imageData), hosted: new Set() }
   : { missing: new Set(imageData.missing ?? []), hosted: new Set(imageData.hosted ?? []) }
+export const imageUrl = (name: string | undefined): string => imageUrlOf(name, coverage)
 export function icon(kind: 'character' | 'weapon' | 'artifact', key: string, slot?: Slot): string {
   const name =
     kind === 'character'
@@ -63,7 +65,11 @@ export function formatMetric(key: Metric, n: number): string {
 export function statName(key: string): string {
   return (
     gameName('stats', key) +
-    (key.endsWith('_') && ['hp_', 'atk_', 'def_'].includes(key) ? '百分比' : '')
+    (key.endsWith('_') && ['hp_', 'atk_', 'def_'].includes(key)
+      ? locale.value === 'en'
+        ? '%'
+        : '百分比'
+      : '')
   )
 }
 export function formatSub(key: string, value: number): string {

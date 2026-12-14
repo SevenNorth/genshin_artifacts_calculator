@@ -30,8 +30,12 @@ describe('local IDs', () => {
     expect(second.id).toMatch(uuid)
     expect(second.id).not.toBe(first.id)
     const data: Workspace = {
-      version: 1, snapshots: [first, second], activeId: first.id,
-      config: defaultConfig(), saved: [], theme: 'light',
+      version: 1,
+      snapshots: [first, second],
+      activeId: first.id,
+      config: defaultConfig(),
+      saved: [],
+      theme: 'light',
     }
     await saveWorkspace(data)
     expect(await loadWorkspace()).toEqual(data)
@@ -97,6 +101,7 @@ describe('IndexedDB workspace persistence', () => {
       saved: [],
       theme: 'dark',
       sidebarCollapsed: true,
+      locale: 'en',
     }
     data.config.count = 25
     await saveWorkspace(data)
@@ -104,42 +109,47 @@ describe('IndexedDB workspace persistence', () => {
   })
 })
 describe('portable backups', () => {
-  it.each([false, true])('restores snapshots, selected conditions and saved equipment without trusting stale result numbers (fallback: %s)', (fallback) => {
-    if (fallback) withoutRandomUUID()
-    const snapshot = createSnapshot(inventoryFixture(), 'saved.json'),
-      c = defaultConfig()
-    c.characterKey = 'RaidenShogun'
-    c.weaponId = snapshot.inventory.weapons[0]!.id
-    const result = solve(snapshot.inventory, c).results[0]!
-    const saved = {
-      id: 'old-build',
-      name: 'test',
-      snapshotId: snapshot.id,
-      savedAt: 1000,
-      config: c,
-      result: { ...result, stats: { ...result.stats, atk: 999999 } },
-      artifacts: result.ids.map((id) => snapshot.inventory.artifacts.find((a) => a.id === id)!),
-      character: snapshot.inventory.characters[0]!,
-      weapon: snapshot.inventory.weapons[0]!,
-    }
-    const restored = parseBackup({
-      app: 'genshin_artifacts_calculator',
-      version: 1,
-      snapshots: [snapshot],
-      activeId: snapshot.id,
-      config: c,
-      saved: [saved],
-      theme: 'dark',
-      sidebarCollapsed: true,
-    })
-    expect(restored.snapshots[0]!.id).not.toBe(snapshot.id)
-    expect(restored.activeId).toBe(restored.snapshots[0]!.id)
-    expect(restored.saved[0]!.snapshotId).toBe(restored.activeId)
-    expect(restored.saved[0]!.result.stats).toEqual(result.stats)
-    expect(restored.config.count).toBe(10)
-    expect(restored.theme).toBe('dark')
-    expect(restored.sidebarCollapsed).toBe(true)
-  })
+  it.each([false, true])(
+    'restores snapshots, selected conditions and saved equipment without trusting stale result numbers (fallback: %s)',
+    (fallback) => {
+      if (fallback) withoutRandomUUID()
+      const snapshot = createSnapshot(inventoryFixture(), 'saved.json'),
+        c = defaultConfig()
+      c.characterKey = 'RaidenShogun'
+      c.weaponId = snapshot.inventory.weapons[0]!.id
+      const result = solve(snapshot.inventory, c).results[0]!
+      const saved = {
+        id: 'old-build',
+        name: 'test',
+        snapshotId: snapshot.id,
+        savedAt: 1000,
+        config: c,
+        result: { ...result, stats: { ...result.stats, atk: 999999 } },
+        artifacts: result.ids.map((id) => snapshot.inventory.artifacts.find((a) => a.id === id)!),
+        character: snapshot.inventory.characters[0]!,
+        weapon: snapshot.inventory.weapons[0]!,
+      }
+      const restored = parseBackup({
+        app: 'genshin_artifacts_calculator',
+        version: 1,
+        snapshots: [snapshot],
+        activeId: snapshot.id,
+        config: c,
+        saved: [saved],
+        theme: 'dark',
+        sidebarCollapsed: true,
+        locale: 'en',
+      })
+      expect(restored.snapshots[0]!.id).not.toBe(snapshot.id)
+      expect(restored.activeId).toBe(restored.snapshots[0]!.id)
+      expect(restored.saved[0]!.snapshotId).toBe(restored.activeId)
+      expect(restored.saved[0]!.result.stats).toEqual(result.stats)
+      expect(restored.config.count).toBe(10)
+      expect(restored.theme).toBe('dark')
+      expect(restored.sidebarCollapsed).toBe(true)
+      expect(restored.locale).toBe('en')
+    },
+  )
   it('rejects malformed configuration before merging a backup', () => {
     expect(() =>
       parseBackup({
@@ -150,5 +160,16 @@ describe('portable backups', () => {
         config: { ...defaultConfig(), count: -5 },
       }),
     ).toThrow('配装条件')
+  })
+  it('restores older backups without a locale in Chinese', () => {
+    expect(
+      parseBackup({
+        app: 'genshin_artifacts_calculator',
+        version: 1,
+        snapshots: [],
+        saved: [],
+        config: defaultConfig(),
+      }).locale,
+    ).toBe('zh-CN')
   })
 })

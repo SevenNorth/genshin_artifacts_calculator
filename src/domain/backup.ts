@@ -51,7 +51,10 @@ function readConfig(raw: unknown): SearchConfig {
 /** Validate the entire backup before changing the live store. Restores merge; existing records survive. */
 export function parseBackup(
   raw: unknown,
-): Pick<Workspace, 'snapshots' | 'activeId' | 'config' | 'saved' | 'theme' | 'sidebarCollapsed'> {
+): Pick<
+  Workspace,
+  'snapshots' | 'activeId' | 'config' | 'saved' | 'theme' | 'sidebarCollapsed' | 'locale'
+> {
   if (
     !object(raw) ||
     raw.app !== 'genshin_artifacts_calculator' ||
@@ -130,5 +133,6 @@ export function parseBackup(
     saved,
     theme: raw.theme === 'dark' ? 'dark' : 'light',
     sidebarCollapsed: raw.sidebarCollapsed === true,
+    locale: raw.locale === 'en' ? 'en' : 'zh-CN',
   }
 }

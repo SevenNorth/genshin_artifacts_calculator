@@ -6,25 +6,16 @@ import {
   Upload,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   SlidersHorizontal,
 } from 'lucide-vue-next'
 import { useWorkspace } from '../stores/workspace'
-import {
-  gameName,
-  characterInfo,
-  weaponInfo,
-  metricNames,
-  formatMetric,
-  panel,
-  slotNames,
-} from '../data/game'
-import { hasCharacterStats, hasWeaponStats } from '@gdt/game-data/stats'
-import { SLOTS, type Character, type Weapon } from '../domain/types'
+import { gameName, characterInfo, weaponInfo, slotNames } from '../data/game'
+import { hasWeaponStats } from '@gdt/game-data/stats'
+import { SLOTS, type Weapon } from '../domain/types'
 import GameIcon from '../components/GameIcon.vue'
 import ArtifactCard from '../components/ArtifactCard.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
-const props = defineProps<{ kind: 'characters' | 'weapons' | 'artifacts' }>()
+const props = defineProps<{ kind: 'weapons' | 'artifacts' }>()
 defineEmits<{ import: [] }>()
 const store = useWorkspace(),
   router = useRouter()
@@ -34,9 +25,8 @@ const query = ref(''),
   slot = ref(''),
   minLevel = ref(0),
   sort = ref('level'),
-  page = ref(1),
-  detail = ref('')
-const titles = { characters: '角色', weapons: '武器', artifacts: '圣遗物' }
+  page = ref(1)
+const titles = { weapons: '武器', artifacts: '圣遗物' }
 const inv = computed(() => store.active?.inventory)
 const sets = computed(() =>
   [...new Set(inv.value?.artifacts.map((a) => a.setKey))].sort((a, b) =>
@@ -52,15 +42,6 @@ const cv = (a: { substats: { key: string; value: number }[] }) =>
     (sum, s) => sum + (s.key === 'critRate_' ? s.value * 2 : s.key === 'critDMG_' ? s.value : 0),
     0,
   )
-const characters = computed(() =>
-  (inv.value?.characters ?? [])
-    .filter(
-      (c) =>
-        matches(gameName('characters', c.key) + c.key) &&
-        (!rarity.value || characterInfo(c.key)?.rarity === +rarity.value),
-    )
-    .toSorted((a, b) => b.level - a.level),
-)
 const weapons = computed(() =>
   (inv.value?.weapons ?? [])
     .filter(
@@ -87,11 +68,7 @@ const artifacts = computed(() =>
     ),
 )
 const count = computed(() =>
-  props.kind === 'characters'
-    ? characters.value.length
-    : props.kind === 'weapons'
-      ? weapons.value.length
-      : artifacts.value.length,
+  props.kind === 'weapons' ? weapons.value.length : artifacts.value.length,
 )
 const pages = computed(() => Math.max(1, Math.ceil(count.value / 40)))
 const start = computed(() => (page.value - 1) * 40)
@@ -102,7 +79,6 @@ watch(
   () => store.data.activeId,
   () => {
     page.value = 1
-    detail.value = ''
   },
 )
 watch(
@@ -112,15 +88,8 @@ watch(
     query.value = ''
     rarity.value = ''
     equipped.value = 'all'
-    detail.value = ''
   },
 )
-function choose(c: Character) {
-  store.data.config.characterKey = c.key
-  store.data.config.weaponId = inv.value?.weapons.find((w) => w.location === c.key)?.id ?? ''
-  store.persist().catch(() => {})
-  router.push('/optimizer')
-}
 function chooseWeapon(w: Weapon) {
   store.data.config.weaponId = w.id
   store.persist().catch(() => {})
@@ -132,17 +101,6 @@ function compatible(w: Weapon) {
     !!store.data.config.characterKey &&
     weaponInfo(w.key)?.type === characterInfo(store.data.config.characterKey)?.weapon
   )
-}
-function currentPanel(c: Character) {
-  try {
-    return panel(
-      c,
-      inv.value?.weapons.find((w) => w.location === c.key) ?? null,
-      inv.value?.artifacts.filter((a) => a.location === c.key) ?? [],
-    )
-  } catch {
-    return null
-  }
 }
 </script>
 <template>
@@ -170,7 +128,7 @@ function currentPanel(c: Character) {
           <option value="">全部星级</option>
           <option v-for="r in [5, 4, 3, 2, 1]" :key="r" :value="String(r)">{{ r }} 星</option>
         </select></label
-      ><label v-if="kind !== 'characters'" class="filter-field"
+      ><label class="filter-field"
         >装备状态<select v-model="equipped">
           <option value="all">全部状态</option>
           <option value="free">未装备</option>
@@ -200,66 +158,10 @@ function currentPanel(c: Character) {
     <div class="list-summary">
       <span
         ><SlidersHorizontal :size="14" />筛选出 {{ count }}
-        {{ kind === 'characters' ? '位角色' : kind === 'weapons' ? '把武器' : '件圣遗物' }}</span
+        {{ kind === 'weapons' ? '把武器' : '件圣遗物' }}</span
       ><span>第 {{ page }} / {{ pages }} 页</span>
     </div>
-    <div v-if="kind === 'characters'" class="character-grid">
-      <article
-        v-for="c in characters.slice(start, start + 40)"
-        :key="c.key"
-        class="character-card panel"
-      >
-        <div class="character-card-art" :class="`rarity-${characterInfo(c.key)?.rarity ?? 5}`">
-          <GameIcon
-            kind="character"
-            :item-key="c.key"
-            :rarity="characterInfo(c.key)?.rarity"
-            :label="gameName('characters', c.key)"
-          /><span class="character-constellation">{{ c.constellation }} 命</span>
-        </div>
-        <div class="character-card-content">
-          <small
-            >{{
-              characterInfo(c.key)?.element
-                ? gameName('elements', characterInfo(c.key)!.element!.toLowerCase())
-                : '旅行者'
-            }}
-            · {{ gameName('weaponTypes', characterInfo(c.key)?.weapon.toLowerCase() ?? '') }}</small
-          >
-          <h2>{{ gameName('characters', c.key) }}</h2>
-          <p>
-            Lv.{{ c.level }} <span>突破 {{ c.ascension }}</span>
-          </p>
-          <div class="card-actions">
-            <button
-              type="button"
-              class="secondary"
-              :aria-expanded="detail === c.key"
-              @click="detail = detail === c.key ? '' : c.key"
-            >
-              面板</button
-            ><button
-              type="button"
-              class="primary"
-              :disabled="!hasCharacterStats(c.key)"
-              @click="choose(c)"
-            >
-              <Sparkles :size="14" />配装
-            </button>
-          </div>
-          <dl v-if="detail === c.key && currentPanel(c)" class="character-stats">
-            <template
-              v-for="m in ['hp', 'atk', 'def', 'em', 'critRate', 'critDmg', 'er'] as const"
-              :key="m"
-              ><dt>{{ metricNames[m] }}</dt>
-              <dd>{{ formatMetric(m, currentPanel(c)![m]) }}</dd></template
-            >
-          </dl>
-          <p v-else-if="detail === c.key" class="muted">当前数据版本无法计算此角色面板。</p>
-        </div>
-      </article>
-    </div>
-    <div v-else-if="kind === 'weapons'" class="weapon-grid">
+    <div v-if="kind === 'weapons'" class="weapon-grid">
       <article v-for="w in weapons.slice(start, start + 40)" :key="w.id" class="panel weapon-card">
         <GameIcon
           kind="weapon"
