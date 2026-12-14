@@ -207,7 +207,7 @@ async function optimize(c: CharacterView) {
           </button>
         </div>
       </div>
-      <div class="roster-filter-chips" role="group" :aria-label="t('element')">
+      <div class="roster-filter-chips" role="group" :aria-label="t('characterFilters')">
         <button
           v-for="e in ELEMENTS"
           :key="e"
@@ -232,6 +232,11 @@ async function optimize(c: CharacterView) {
           <span :class="r === 5 ? 'five-star-text' : 'four-star-text'">{{ r }}★</span
           ><span>{{ rarityCounts.get(r) }}</span>
         </button>
+        <span class="roster-chip-divider" aria-hidden="true"></span>
+        <label class="roster-chip roster-manekins">
+          <input v-model="filters.showManekins" type="checkbox" />
+          {{ t('showManekins') }}
+        </label>
       </div>
       <div class="roster-toolbar-bottom">
         <label for="character-weapon" class="visually-hidden">{{ t('weaponType') }}</label

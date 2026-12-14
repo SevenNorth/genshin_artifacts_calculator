@@ -37,6 +37,7 @@ export interface CharacterView extends Character {
   haystack: string
 }
 export interface CharacterFilters {
+  showManekins: boolean
   query: string
   element: string
   rarity: number | ''
@@ -45,6 +46,7 @@ export interface CharacterFilters {
   talents: 'all' | 'nine' | 'crowned' | 'below' | 'unknownTalents'
 }
 export const emptyFilters = (): CharacterFilters => ({
+  showManekins: true,
   query: '',
   element: '',
   rarity: '',
@@ -202,6 +204,7 @@ export function filterCharacters(
 ): CharacterView[] {
   const words = f.query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
   return list.filter((c) => {
+    if (!f.showManekins && (c.key === 'Manekin' || c.key === 'Manekina')) return false
     const levels = TALENTS.map((key) => c.talent[key])
     const known = levels.every((v): v is number => v !== null)
     return (

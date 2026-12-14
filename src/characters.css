@@ -64,6 +64,9 @@
   white-space: nowrap;
 }
 .roster-chip > span:last-child {
+  min-inline-size: 2ch;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
   color: var(--muted);
   font-weight: 600;
 }
@@ -73,10 +76,17 @@
   color: var(--accent);
 }
 .roster-chip-divider {
+  flex-shrink: 0;
   align-self: stretch;
   inline-size: 1px;
   background: var(--line);
   margin-block: 5px;
+}
+.roster-manekins {
+  cursor: pointer;
+  font-size: inherit;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .five-star-text {
   color: #b45309;

@@ -87,6 +87,20 @@ describe('character roster adaptation', () => {
     expect(c!.friendship).toBeNull()
   })
 
+  it('can hide both Manekins without excluding the Traveler from results or counts', () => {
+    const inventory = inventoryFixture()
+    inventory.characters = ['Manekin', 'Manekina', 'TravelerElectro'].map((key) => ({
+      ...inventory.characters[0]!,
+      key,
+    }))
+    const roster = buildRoster(createSnapshot(inventory, 'synthetic.json'))
+    expect(filterCharacters(roster, emptyFilters())).toHaveLength(3)
+    const filters = { ...emptyFilters(), showManekins: false }
+    for (const facet of [undefined, 'element', 'rarity'] as const) {
+      expect(filterCharacters(roster, filters, facet).map((c) => c.key)).toEqual(['TravelerElectro'])
+    }
+  })
+
   it('combines filters and excludes only the requested facet when counting chips', () => {
     const inventory = inventoryFixture()
     inventory.characters.push({ key: 'HuTao', level: 80, ascension: 6, constellation: 1 })

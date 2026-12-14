@@ -31,6 +31,7 @@ const messages = {
   search: ['搜索', 'Search'],
   searchCharacters: ['搜索角色、武器或套装', 'Search characters, weapons or sets'],
   characterFilters: ['角色筛选', 'Character filters'],
+  showManekins: ['显示奇偶', 'Show Manekins'],
   sort: ['排序', 'Sort'],
   default: ['默认', 'Default'],
   level: ['等级', 'Level'],
