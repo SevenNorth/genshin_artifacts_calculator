@@ -38,6 +38,11 @@ import { characterWiki } from '../../utils/wiki'
 import { locale, t } from '../../i18n'
 import GameIcon from '../GameIcon.vue'
 import GameText from './GameText.vue'
+import { splashLayout } from './splash-layout'
+import { useDetailTip } from './use-detail-tip'
+import { pieceScores } from './piece-scores'
+import { inferArtifactRolls } from '../../data/artifact-rolls'
+import { itemBackground, pieceName, shortStat } from '../../data/game'
 
 const props = defineProps<{ character: CharacterView | null; index: number; total: number }>()
 const emit = defineEmits<{
@@ -54,13 +59,22 @@ const kit = ref<CharacterDetail>(),
 const loading = ref(false),
   error = ref(''),
   retry = ref(0)
-const tip = ref<{ kind: 'talent' | 'constellation' | 'weapon' | 'sets'; index: number } | null>(
-  null,
-)
+const { tip, pinned, panel, bindTip, closeTip } = useDetailTip()
 const tab = ref<'description' | 'attributes'>('description'),
   previewLevel = ref(1)
 const boosts = ref<{ c3: string; c5: string }>({ c3: '', c5: '' })
 const imageFailed = ref(false)
+const fullFailed = ref(false)
+const splash = computed(() => splashLayout(c.value?.key ?? '', !fullFailed.value))
+function onSplashError() {
+  if (splash.value.src) fullFailed.value = true
+  else imageFailed.value = true
+}
+function onCancel(event: Event) {
+  if (!tip.value) return
+  event.preventDefault()
+  closeTip()
+}
 watch(
   () => props.character,
   async (character) => {
@@ -75,7 +89,8 @@ watch([() => props.character?.key, locale, retry], async (_, __, onCleanup) => {
   onCleanup(() => {
     cancelled = true
   })
-  tip.value = null
+  closeTip()
+  fullFailed.value = false
   imageFailed.value = false
   kit.value = undefined
   weaponDetail.value = undefined
@@ -118,11 +133,9 @@ function talentLevel(key: TalentKey) {
     (c.value!.constellation >= 5 && boosts.value.c5 === key ? 3 : 0)
   return { base, boost, value: base + boost }
 }
-function openTip(kind: NonNullable<typeof tip.value>['kind'], index = 0) {
-  tip.value = tip.value?.kind === kind && tip.value.index === index ? null : { kind, index }
-  tab.value = 'description'
-  previewLevel.value = kind === 'talent' ? (talentLevel(TALENTS[index]!).value ?? 1) : 1
-}
+watch([tip, boosts], ([shown]) => {
+  if (shown?.kind === 'talent') previewLevel.value = talentLevel(TALENTS[shown.index]!).value ?? 1
+})
 const activeEntry = computed(() => {
   if (!tip.value) return undefined
   if (tip.value.kind === 'talent') return kit.value?.talents[tip.value.index]
@@ -157,7 +170,40 @@ const weaponStats = computed(() =>
   c.value?.weapon && hasWeaponStats(c.value.weapon.key) ? weaponBaseStats(c.value.weapon) : null,
 )
 const substats = computed(() => (c.value ? substatTotals(c.value) : []))
-const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) => a.slotKey === slot)
+const pieces = computed(() =>
+  SLOTS.map((slot) => {
+    const piece = c.value?.artifacts.find((a) => a.slotKey === slot)
+    if (!piece) return null
+    const rolls = inferArtifactRolls(piece)
+    return {
+      ...piece,
+      name: pieceName(piece),
+      lines: piece.substats.map((s, i) => ({ ...s, rolls: rolls[i] ?? [] })),
+      ...pieceScores(piece, artifactCV(piece), artifactRV(piece)),
+    }
+  }),
+)
+const activePiece = computed(() =>
+  tip.value?.kind === 'piece' ? pieces.value[tip.value.index] : null,
+)
+const shownSets = computed(() =>
+  c.value?.sets.filter((set) => !activePiece.value || set.key === activePiece.value.setKey),
+)
+const pieceLore = computed(
+  () => activePiece.value && setDetails.value[activePiece.value.setKey]?.lore[tip.value!.index],
+)
+const tipName = computed(
+  () =>
+    activePiece.value?.name ??
+    activeEntry.value?.name ??
+    (tip.value?.kind === 'talent'
+      ? t(TALENTS[tip.value.index]!)
+      : tip.value?.kind === 'constellation'
+        ? t('constellation')
+        : tip.value?.kind === 'weapon'
+          ? t('weaponType')
+          : t('sets')),
+)
 </script>
 
 <template>
@@ -165,7 +211,8 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
     ref="dialog"
     class="character-dialog"
     aria-labelledby="character-dialog-title"
-    closedby="any"
+    :closedby="pinned ? 'closerequest' : 'any'"
+    @cancel="onCancel"
     @close="emit('close')"
   >
     <template v-if="c">
@@ -217,6 +264,7 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
       <div class="character-dialog-body">
         <div
           class="character-showcase"
+          :data-element="c.element"
           :style="{ '--character-background': `url('${characterArt(c.key, 'namecard')}')` }"
         >
           <section class="character-portrait" :aria-label="t('characters')">
@@ -244,13 +292,17 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
                 '★'.repeat(c.rarity ?? 0)
               }}</span>
             </div>
-            <img
-              v-if="characterArt(c.key, 'gacha') && !imageFailed"
-              class="character-splash"
-              :src="characterArt(c.key, 'gacha')"
-              alt=""
-              @error="imageFailed = true"
-            /><GameIcon
+            <div v-if="characterArt(c.key, 'gacha') && !imageFailed" class="character-art">
+              <img
+                :key="splash.src || c.key"
+                class="character-splash"
+                :style="splash.style"
+                :src="splash.src || characterArt(c.key, 'gacha')"
+                alt=""
+                @error="onSplashError"
+              />
+            </div>
+            <GameIcon
               v-else
               class="character-splash-fallback"
               kind="character"
@@ -262,13 +314,9 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
                 <button
                   type="button"
                   class="character-disc"
-                  :class="{
-                    locked: c.constellation < i,
-                    active: tip?.kind === 'constellation' && tip.index === i - 1,
-                  }"
+                  :class="{ locked: c.constellation < i }"
                   :aria-label="`C${i} ${kit?.constellations[i - 1]?.name ?? ''} ${t(c.constellation >= i ? 'unlocked' : 'locked')}`"
-                  :aria-expanded="tip?.kind === 'constellation' && tip.index === i - 1"
-                  @click="openTip('constellation', i - 1)"
+                  v-bind="bindTip('constellation', i - 1)"
                 >
                   <img
                     v-if="imageUrl(images?.constellations[i - 1])"
@@ -285,31 +333,23 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
               </li>
             </ol>
             <div class="character-talent-discs">
-              <div v-for="(key, i) in TALENTS" :key="key">
-                <button
-                  type="button"
-                  class="character-disc"
-                  :class="{ active: tip?.kind === 'talent' && tip.index === i }"
-                  :aria-label="`${t(key)} ${kit?.talents[i]?.name ?? ''}`"
-                  :aria-expanded="tip?.kind === 'talent' && tip.index === i"
-                  @click="openTip('talent', i)"
-                >
+              <button
+                v-for="(key, i) in TALENTS"
+                :key="key"
+                type="button"
+                :aria-label="`${t(key)} ${kit?.talents[i]?.name ?? ''}`"
+                v-bind="bindTip('talent', i)"
+              >
+                <span class="character-disc">
                   <img v-if="talentImage(i)" :src="talentImage(i)" alt="" /><span v-else>{{
                     t(key)
-                  }}</span></button
-                ><span
-                  class="talent-level-badge"
-                  :class="{ crowned: c.talent[key] === 10 }"
-                  :title="
-                    talentLevel(key).boost
-                      ? t('raised', { base: c.talent[key]!, boost: talentLevel(key).boost })
-                      : t(key)
-                  "
+                  }}</span></span
+                ><span class="talent-level-badge" :class="{ crowned: c.talent[key] === 10 }"
                   ><Crown v-if="c.talent[key] === 10" :size="14" aria-hidden="true" />{{
                     talentLevel(key).value ?? '—'
                   }}</span
                 >
-              </div>
+              </button>
             </div>
           </section>
           <section class="character-build-column" :aria-label="t('stats')">
@@ -317,8 +357,7 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
               v-if="c.weapon"
               type="button"
               class="character-weapon-block showcase-panel"
-              :aria-expanded="tip?.kind === 'weapon'"
-              @click="openTip('weapon')"
+              v-bind="bindTip('weapon')"
             >
               <GameIcon
                 kind="weapon"
@@ -360,12 +399,7 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
             </dl>
             <p v-else class="showcase-panel">{{ t('unavailableStats') }}</p>
             <div class="showcase-panel character-set-summary">
-              <button
-                type="button"
-                class="character-set-button"
-                :aria-expanded="tip?.kind === 'sets'"
-                @click="openTip('sets')"
-              >
+              <button type="button" class="character-set-button" v-bind="bindTip('sets')">
                 <span v-for="set in c.sets.filter((s) => s.count >= 2)" :key="set.key"
                   ><GameIcon kind="artifact" :item-key="set.key" :rarity="set.rarity" />{{
                     gameName('sets', set.key)
@@ -387,25 +421,41 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
             </div>
           </section>
           <section class="character-artifact-column" :aria-label="t('artifacts')">
-            <template v-for="slot in SLOTS" :key="slot"
-              ><div v-if="pieceAt(slot)" class="character-artifact-piece showcase-panel">
-                <div class="character-artifact-main" :class="`rarity-${pieceAt(slot)!.rarity}`">
-                  <small>{{ statName(pieceAt(slot)!.mainStatKey) }}</small
-                  ><strong>{{ mainValue(pieceAt(slot)!) }}</strong
-                  ><img :src="icon('artifact', pieceAt(slot)!.setKey, slot)" alt="" /><span
-                    class="artifact-rarity-stars"
-                    >{{ '★'.repeat(pieceAt(slot)!.rarity) }}</span
-                  ><span class="artifact-cv">CV {{ artifactCV(pieceAt(slot)!).toFixed(1) }}</span
-                  ><span class="artifact-rv">RV {{ artifactRV(pieceAt(slot)!) }}%</span
-                  ><span class="artifact-piece-level">+{{ pieceAt(slot)!.level }}</span>
-                </div>
-                <dl class="character-artifact-subs">
-                  <div v-for="s in pieceAt(slot)!.substats" :key="s.key">
-                    <dt>{{ statName(s.key) }}</dt>
-                    <dd>{{ formatSub(s.key, s.value) }}</dd>
-                  </div>
-                </dl>
-              </div>
+            <template v-for="(piece, i) in pieces" :key="SLOTS[i]">
+              <button
+                v-if="piece"
+                type="button"
+                class="character-artifact-piece showcase-panel"
+                :aria-label="`${piece.name} +${piece.level}`"
+                v-bind="bindTip('piece', i)"
+              >
+                <span
+                  class="character-artifact-main"
+                  :class="`rarity-${piece.rarity}`"
+                  :style="itemBackground(piece.rarity)"
+                >
+                  <small>{{ shortStat(piece.mainStatKey) }}</small>
+                  <strong>{{ mainValue(piece) }}</strong>
+                  <img :src="icon('artifact', piece.setKey, piece.slotKey)" alt="" />
+                  <span class="artifact-rarity-stars">{{ '★'.repeat(piece.rarity) }}</span>
+                  <span class="artifact-cv" :style="{ color: piece.cvColor }"
+                    >CV {{ piece.cv }}</span
+                  >
+                  <span class="artifact-rv" :style="{ color: piece.rvColor }"
+                    >RV {{ piece.rv }}%</span
+                  >
+                  <span class="artifact-piece-level">+{{ piece.level }}</span>
+                </span>
+                <span class="character-artifact-subs">
+                  <span v-for="s in piece.lines" :key="s.key">
+                    <span>{{ shortStat(s.key) }}</span>
+                    <b>{{ formatSub(s.key, s.value) }}</b>
+                    <span class="roll-bars" aria-hidden="true">
+                      <i v-for="(roll, j) in s.rolls" :key="j" :data-quality="roll.quality" />
+                    </span>
+                  </span>
+                </span>
+              </button>
               <div v-else class="showcase-panel character-artifact-empty">
                 {{ t('noArtifact') }}
               </div></template
@@ -421,23 +471,45 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
       </div>
       <aside
         v-if="tip"
+        ref="panel"
+        popover="manual"
+        :role="tip === pinned ? 'dialog' : 'tooltip'"
+        :inert="tip !== pinned"
         class="character-tip"
-        :aria-label="activeEntry?.name ?? t(tip.kind === 'sets' ? 'sets' : 'description')"
+        :aria-label="tipName"
       >
         <header>
-          <h2>
-            {{
-              activeEntry?.name ??
-              t(
-                tip.kind === 'sets'
-                  ? 'sets'
-                  : tip.kind === 'talent'
-                    ? TALENTS[tip.index]!
-                    : 'constellation',
-              )
-            }}
-          </h2>
-          <button type="button" class="icon-button" :aria-label="t('close')" @click="tip = null">
+          <GameIcon
+            v-if="activePiece"
+            kind="artifact"
+            :item-key="activePiece.setKey"
+            :slot="activePiece.slotKey"
+            :rarity="activePiece.rarity"
+          />
+          <img
+            v-else-if="tip.kind === 'talent' || tip.kind === 'constellation'"
+            class="tip-glyph"
+            :src="
+              tip.kind === 'talent'
+                ? talentImage(tip.index)
+                : imageUrl(images?.constellations[tip.index])
+            "
+            alt=""
+          />
+          <div>
+            <h2>{{ tipName }}</h2>
+            <small v-if="activePiece"
+              >{{ t(activePiece.slotKey) }} +{{ activePiece.level }}　CV {{ activePiece.cv }}　RV
+              {{ activePiece.rv }}%</small
+            >
+          </div>
+          <button
+            v-if="tip === pinned"
+            type="button"
+            class="icon-button"
+            :aria-label="t('close')"
+            @click="closeTip"
+          >
             <X :size="18" aria-hidden="true" />
           </button>
         </header>
@@ -461,10 +533,23 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
             {{ t(value) }}
           </button>
         </div>
+        <div v-if="activePiece" class="piece-rolls">
+          <small>{{ t('estimatedRolls') }}</small>
+          <div v-for="line in activePiece.lines" :key="line.key">
+            <span
+              >{{ shortStat(line.key) }} <b>{{ formatSub(line.key, line.value) }}</b></span
+            >
+            <span v-if="!line.rolls.length">—</span>
+            <span v-for="(roll, j) in line.rolls" :key="j" :data-quality="roll.quality">
+              {{ formatSub(line.key, Number(roll.value.toFixed(2))) }}
+              <small>{{ 60 + roll.quality * 10 }}%</small>
+            </span>
+          </div>
+        </div>
         <p v-if="loading" class="muted">{{ t('loadingDetails') }}</p>
         <p v-else-if="error" role="alert">{{ error }}</p>
-        <template v-else-if="tip.kind === 'sets'"
-          ><section v-for="set in c.sets" :key="set.key" class="character-set-description">
+        <template v-else-if="tip.kind === 'sets' || activePiece"
+          ><section v-for="set in shownSets" :key="set.key" class="character-set-description">
             <h3>{{ gameName('sets', set.key) }}</h3>
             <div
               v-for="bonus in setDetails[set.key]?.bonuses ?? []"
@@ -473,14 +558,18 @@ const pieceAt = (slot: (typeof SLOTS)[number]) => c.value?.artifacts.find((a) =>
             >
               <strong>{{ t('pieces', { count: bonus.pieces }) }}</strong
               ><GameText :text="bonus.description" />
-            </div></section
-        ></template>
+            </div>
+          </section>
+          <GameText v-if="pieceLore" class="muted" :text="pieceLore"
+        /></template>
         <template v-else-if="activeEntry"
           ><template v-if="tab === 'attributes' && tip.kind === 'talent'"
-            ><label for="talent-preview-level">{{ t('previewLevel') }}</label
-            ><select id="talent-preview-level" v-model.number="previewLevel">
-              <option v-for="i in 15" :key="i" :value="i">Lv. {{ i }}</option>
-            </select>
+            ><template v-if="tip === pinned"
+              ><label for="talent-preview-level">{{ t('previewLevel') }}</label
+              ><select id="talent-preview-level" v-model.number="previewLevel">
+                <option v-for="i in 15" :key="i" :value="i">Lv. {{ i }}</option>
+              </select></template
+            >
             <p v-if="c.talent[TALENTS[tip.index]!] === null" class="muted">
               {{ t('previewHint') }}
             </p>

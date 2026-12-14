@@ -16,6 +16,8 @@ The character roster and detail UI in `src/pages/CharactersPage.vue`, `src/compo
 
 `src/components/characters/CharacterTable.vue` and `TalentChips.vue` adapt the upstream CharacterTable, SortHeader, LevelText, TalentChips, CritValue and build CV tiers. The local version retains the optimizer action and uses local snapshots and CSS.
 
+The character dialog, `splash-layout.ts`, `use-detail-tip.ts`, `piece-scores.ts`, `src/data/game.ts` and `src/characters.css` adapt the tracker's `ShareCard.vue`, `share-card.ts`, `share-card-model.ts`, `ElementDisc.vue`, `CardRollBars.vue`, `detail-tip.ts`, `DetailTipPanel.vue`, `crit-tiers.ts`, `item-art.ts` and `piece-name.ts`. The local version scales artwork responsively and uses native popovers. `src/data/artifact-rolls.ts` adapts `apps/tracker/src/utils/artifact-rolls.ts` to infer rolls from displayed substat totals using `@gdt/game-data` tiers. Full wish artwork for selected characters follows the upstream gi-cdn mapping and Genshin Impact Wiki artwork attribution in `share-card.ts`.
+
 MIT License
 
 Copyright (c) 2026 tawan475

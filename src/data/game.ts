@@ -2,7 +2,9 @@ import names from '@gdt/game-data/data/text/names-zh-CN.json'
 import english from '@gdt/game-data/data/text/names-en.json'
 import coverageJson from '@gdt/game-data/data/missing-images.json'
 import { artifactImage, characterImages, weaponImages, travelerIcon } from '@gdt/game-data/images'
-import { imageUrlOf, type ImageCoverage } from '@gdt/game-data/image-url'
+import { GI_CDN_HOST, imageUrlOf, type ImageCoverage } from '@gdt/game-data/image-url'
+import piecesZh from '@gdt/game-data/data/text/artifacts-zh-CN.json'
+import piecesEn from '@gdt/game-data/data/text/artifacts-en.json'
 import { characterInfo, weaponInfo } from '@gdt/game-data/catalog'
 import { computeStats } from '@gdt/game-data/stats'
 import type { Artifact, Character, Metric, Panel, Slot, Weapon } from '../domain/types'
@@ -21,6 +23,41 @@ const coverage: ImageCoverage = Array.isArray(imageData)
   ? { missing: new Set(imageData), hosted: new Set() }
   : { missing: new Set(imageData.missing ?? []), hosted: new Set(imageData.hosted ?? []) }
 export const imageUrl = (name: string | undefined): string => imageUrlOf(name, coverage)
+export function pieceName(piece: Artifact) {
+  const file = locale.value === 'en' ? piecesEn : piecesZh
+  const names: Record<string, (string | null)[]> = file.pieces
+  return (
+    names[piece.setKey]?.[file.columns.pieces.indexOf(piece.slotKey)] ||
+    gameName('sets', piece.setKey)
+  )
+}
+const quality = ['', 'WHITE', 'GREEN', 'BLUE', 'PURPLE', 'ORANGE']
+export function itemBackground(rarity: number) {
+  return {
+    '--quality-art': `url('${GI_CDN_HOST}UI_QUALITY_${quality[rarity]}.webp')`,
+    '--item-emblem': `url('${GI_CDN_HOST}UI_ImgSign_ItemTips.webp')`,
+  }
+}
+export function shortStat(key: string) {
+  if (locale.value === 'en') return statName(key)
+  const names: Record<string, string> = {
+    hp: '生命',
+    hp_: '生命%',
+    atk: '攻击',
+    atk_: '攻击%',
+    def: '防御',
+    def_: '防御%',
+    critDMG_: '暴伤',
+    critRate_: '暴击率',
+    eleMas: '精通',
+    enerRech_: '充能',
+    heal_: '治疗',
+  }
+  return (
+    names[key] ??
+    gameName('stats', key).replace('元素伤害加成', '伤').replace('物理伤害加成', '物伤')
+  )
+}
 export function icon(kind: 'character' | 'weapon' | 'artifact', key: string, slot?: Slot): string {
   const name =
     kind === 'character'
