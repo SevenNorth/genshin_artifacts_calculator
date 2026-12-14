@@ -7,5 +7,12 @@ export default defineConfig({
   test: { environment: 'node', server: { deps: { inline: ['@gdt/game-data'] } } },
   server: {
     host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+  },
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+    strictPort: true,
   },
 })
