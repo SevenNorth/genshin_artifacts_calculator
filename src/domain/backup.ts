@@ -2,6 +2,7 @@ import { createSnapshot, object, parseInventory } from './import'
 import { defaultConfig, METRICS, type SavedBuild, type SearchConfig, type Workspace } from './types'
 import { validateConfig, rate } from './solver'
 import { computeStats } from '@gdt/game-data/stats'
+import { randomUUID } from '../utils/randomUUID'
 
 function readConfig(raw: unknown): SearchConfig {
   if (!object(raw)) throw new Error('备份缺少配装条件。')
@@ -111,7 +112,7 @@ export function parseBackup(
       ...s.elementalDmg,
     }
     return {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       name: typeof v.name === 'string' ? v.name.slice(0, 120) : '恢复的方案',
       snapshotId: ids.get(String(v.snapshotId)) ?? '',
       savedAt: typeof v.savedAt === 'number' && Number.isFinite(v.savedAt) ? v.savedAt : Date.now(),

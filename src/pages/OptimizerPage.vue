@@ -16,6 +16,7 @@ import {
   RotateCcw,
 } from 'lucide-vue-next'
 import { useWorkspace } from '../stores/workspace'
+import { randomUUID } from '../utils/randomUUID'
 import { filterPool, compareBuilds, rate, validateConfig } from '../domain/solver'
 import {
   METRICS,
@@ -206,7 +207,7 @@ async function save(result: BuildResult, rank: number) {
     await store.saveBuild(
       JSON.parse(
         JSON.stringify({
-          id: crypto.randomUUID(),
+          id: randomUUID(),
           name: `${gameName('characters', resultCharacter.value.key)} · 方案 ${rank}`,
           snapshotId: reportSnapshot.value.id,
           savedAt: Date.now(),

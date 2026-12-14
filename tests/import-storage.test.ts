@@ -1,11 +1,46 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSnapshot, parseInventory } from '../src/domain/import'
 import { loadWorkspace, saveWorkspace } from '../src/storage/db'
 import { defaultConfig, type Workspace } from '../src/domain/types'
 import { inventoryFixture } from './fixtures'
 import { parseBackup } from '../src/domain/backup'
 import { solve } from '../src/domain/solver'
+import { randomUUID } from '../src/utils/randomUUID'
+
+const getRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto)
+function withoutRandomUUID() {
+  vi.stubGlobal('crypto', { getRandomValues })
+}
+afterEach(() => vi.unstubAllGlobals())
+
+describe('local IDs', () => {
+  it('uses the native UUID generator when available', () => {
+    const nativeRandomUUID = vi.fn(() => 'native-id')
+    vi.stubGlobal('crypto', { randomUUID: nativeRandomUUID })
+    expect(randomUUID()).toBe('native-id')
+    expect(nativeRandomUUID).toHaveBeenCalledOnce()
+  })
+  it('imports, persists and restores distinct snapshots without randomUUID', async () => {
+    withoutRandomUUID()
+    const first = createSnapshot(inventoryFixture(), 'lan.json')
+    const second = createSnapshot(inventoryFixture(), 'lan.json')
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    expect(first.id).toMatch(uuid)
+    expect(second.id).toMatch(uuid)
+    expect(second.id).not.toBe(first.id)
+    const data: Workspace = {
+      version: 1, snapshots: [first, second], activeId: first.id,
+      config: defaultConfig(), saved: [], theme: 'light',
+    }
+    await saveWorkspace(data)
+    expect(await loadWorkspace()).toEqual(data)
+    const restored = parseBackup({ app: 'genshin_artifacts_calculator', ...data })
+    expect(restored.snapshots[0]!.id).toMatch(uuid)
+    expect(restored.snapshots[0]!.id).not.toBe(first.id)
+    expect(restored.activeId).toBe(restored.snapshots[0]!.id)
+  })
+})
 describe('GOOD / Leyline import', () => {
   it('accepts Leyline extras while retaining the original data for export', () => {
     const raw = {
@@ -69,7 +104,8 @@ describe('IndexedDB workspace persistence', () => {
   })
 })
 describe('portable backups', () => {
-  it('restores snapshots, selected conditions and saved equipment without trusting stale result numbers', () => {
+  it.each([false, true])('restores snapshots, selected conditions and saved equipment without trusting stale result numbers (fallback: %s)', (fallback) => {
+    if (fallback) withoutRandomUUID()
     const snapshot = createSnapshot(inventoryFixture(), 'saved.json'),
       c = defaultConfig()
     c.characterKey = 'RaidenShogun'

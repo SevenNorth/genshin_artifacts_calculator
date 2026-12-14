@@ -1,4 +1,5 @@
 import { artifactMainStat, hasCharacterStats, hasWeaponStats } from '@gdt/game-data/stats'
+import { randomUUID } from '../utils/randomUUID'
 import {
   SLOTS,
   type Artifact,
@@ -186,7 +187,7 @@ export function createSnapshot(raw: unknown, filename: string): Snapshot {
           : data.timestamp
         : NaN
   return {
-    id: crypto.randomUUID(),
+    id: randomUUID(),
     name: filename.replace(/\.json$/i, ''),
     importedAt: Date.now(),
     capturedAt: Number.isFinite(time) ? time : null,
