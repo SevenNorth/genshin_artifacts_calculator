@@ -46,7 +46,7 @@ export interface CharacterFilters {
   talents: 'all' | 'nine' | 'crowned' | 'below' | 'unknownTalents'
 }
 export const emptyFilters = (): CharacterFilters => ({
-  showManekins: true,
+  showManekins: false,
   query: '',
   element: '',
   rarity: '',

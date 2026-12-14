@@ -102,9 +102,11 @@ export function tipPosition(
     Math.max(margin, Math.min(y, viewportHeight - margin - h))
   const right = box.right + gap
   const left = box.left - gap - width
+  const fitsLeft = left >= margin
   const fitsRight = right + width <= viewportWidth - margin
-  if ((kind === 'constellation' || kind === 'piece') && (fitsRight || left >= margin)) {
-    return { left: fitsRight ? right : left, top: clampTop(box.top, height), maxHeight: room }
+  if ((kind === 'constellation' || kind === 'piece') && (fitsRight || fitsLeft)) {
+    const useLeft = kind === 'piece' ? fitsLeft : !fitsRight
+    return { left: useLeft ? left : right, top: clampTop(box.top, height), maxHeight: room }
   }
   const below = viewportHeight - box.bottom - gap - margin
   const above = box.top - gap - margin

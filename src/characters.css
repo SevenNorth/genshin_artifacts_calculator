@@ -1018,6 +1018,9 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+.character-piece-tip {
+  inline-size: min(396px, calc(100vw - 16px));
+}
 .character-tip[role='tooltip'] {
   pointer-events: none;
 }

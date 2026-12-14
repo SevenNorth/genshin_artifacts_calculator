@@ -50,6 +50,18 @@ describe('character detail panels', () => {
     expect(panel.top + 580).toBe(832)
   })
 
+  it('keeps artifact details to the left even on wide screens, aligned with the card', () => {
+    const piece = { left: 905, right: 1248, width: 343, top: 122, bottom: 243 }
+    const panel = tipPosition(piece, 'piece', 396, 588, 1920, 945)
+    expect(panel.left).toBe(501)
+    expect(panel.top).toBe(piece.top)
+  })
+
+  it('uses the right side when an artifact has no room on the left', () => {
+    const piece = { left: 50, right: 390, width: 340, top: 100, bottom: 220 }
+    expect(tipPosition(piece, 'piece', 396, 500, 900, 800).left).toBe(398)
+  })
+
   it('fits a long preview above the trigger when neither side fits', () => {
     const box = { left: 20, right: 340, width: 320, top: 500, bottom: 612 }
     const panel = tipPosition(box, 'piece', 344, 800, 360, 640)

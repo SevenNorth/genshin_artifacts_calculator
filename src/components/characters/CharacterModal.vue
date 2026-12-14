@@ -476,6 +476,7 @@ const tipName = computed(
         :role="tip === pinned ? 'dialog' : 'tooltip'"
         :inert="tip !== pinned"
         class="character-tip"
+        :class="{ 'character-piece-tip': activePiece }"
         :aria-label="tipName"
       >
         <header>
