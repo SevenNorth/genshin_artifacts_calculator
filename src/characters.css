@@ -190,16 +190,6 @@
   color: #854d0e;
   box-shadow: 0 1px 3px #713f7126;
 }
-.build-gaps {
-  display: inline-flex;
-  gap: 3px;
-  align-items: center;
-  background: #fbbf2430;
-  color: var(--warning);
-  padding-inline: 5px;
-  border-radius: 4px;
-  font-size: 11px;
-}
 .roster-card-progress {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -255,17 +245,6 @@
   gap: 4px;
   margin-block-start: 7px;
 }
-.roster-talent-chips span {
-  display: grid;
-  place-items: center;
-  min-inline-size: 28px;
-  block-size: 25px;
-  padding-inline: 4px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  color: var(--secondary);
-  font-variant-numeric: tabular-nums;
-}
 .roster-card-footer {
   display: flex;
   align-items: center;
@@ -311,40 +290,6 @@
   background: color-mix(in srgb, var(--surface) 85%, transparent);
   inline-size: 30px;
   block-size: 30px;
-}
-.roster-table-wrap {
-  overflow-x: auto;
-}
-.roster-table {
-  border-collapse: collapse;
-  inline-size: 100%;
-  white-space: nowrap;
-}
-.roster-table th,
-.roster-table td {
-  padding: 12px 15px;
-  text-align: start;
-  border-block-end: 1px solid var(--line);
-  font-variant-numeric: tabular-nums;
-}
-.roster-table thead {
-  color: var(--muted);
-  background: var(--sunken);
-  font-size: 12px;
-}
-.roster-table-character {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: transparent;
-  color: var(--ink);
-  text-align: start;
-  padding: 0;
-}
-.roster-table-character .game-icon {
-  inline-size: 42px;
-  block-size: 42px;
-  border-radius: 7px;
 }
 .character-dialog {
   position: fixed;

@@ -114,6 +114,15 @@ const messages = {
   equipment: ['装备', 'Equipment'],
   viewDetails: ['查看详情', 'View details'],
   exp: ['经验', 'EXP'],
+  maxShort: ['已满', 'Max'],
+  setColumn: ['套装', 'Sets'],
+  crit: ['双暴', 'CRIT'],
+  critHint: [
+    '圣遗物主副词条的暴击率 / 暴击伤害 (%)',
+    'Artifact CRIT Rate / CRIT DMG (%) including main stats',
+  ],
+  cvHint: ['圣遗物副词条双暴分', 'Artifact substat CRIT Value'],
+  sortable: ['可排序', 'Sortable'],
 } as const
 
 export type MessageKey = keyof typeof messages

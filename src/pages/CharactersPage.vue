@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
-  Calculator,
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
@@ -12,7 +11,6 @@ import {
   Search,
   Upload,
 } from 'lucide-vue-next'
-import { hasCharacterStats } from '@gdt/game-data/stats'
 import { useWorkspace } from '../stores/workspace'
 import {
   buildRoster,
@@ -22,8 +20,6 @@ import {
   filterCharacters,
   sortCharacters,
   elementIcon,
-  maxLevel,
-  TALENTS,
   type CharacterSort,
   type CharacterView,
 } from '../data/characters'
@@ -31,7 +27,7 @@ import { gameName } from '../data/game'
 import { t, type MessageKey } from '../i18n'
 import CharacterCard from '../components/characters/CharacterCard.vue'
 import CharacterModal from '../components/characters/CharacterModal.vue'
-import GameIcon from '../components/GameIcon.vue'
+import CharacterTable from '../components/characters/CharacterTable.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import { loadCharacterGrowth } from '../data/character-growth'
@@ -264,65 +260,15 @@ async function optimize(c: CharacterView) {
         @optimize="optimize(c)"
       />
     </div>
-    <div v-else class="panel roster-table-wrap">
-      <table class="roster-table">
-        <caption class="visually-hidden">
-          {{
-            t('characters')
-          }}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{{ t('name') }}</th>
-            <th scope="col">{{ t('level') }}</th>
-            <th scope="col">{{ t('constellation') }}</th>
-            <th scope="col">{{ t('talents') }}</th>
-            <th scope="col">{{ t('equipment') }}</th>
-            <th scope="col">CV</th>
-            <th scope="col">
-              <span class="visually-hidden">{{ t('optimize') }}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="c in visible" :key="c.key">
-            <th scope="row">
-              <button
-                type="button"
-                class="roster-table-character"
-                aria-haspopup="dialog"
-                :aria-label="t('detailCharacter', { name: c.name })"
-                @click="selectedKey = c.key"
-              >
-                <GameIcon kind="character" :item-key="c.key" :rarity="c.rarity ?? undefined" /><img
-                  v-if="elementIcon(c.element)"
-                  :src="elementIcon(c.element)"
-                  alt=""
-                  width="18"
-                  height="18"
-                />{{ c.name }}
-              </button>
-            </th>
-            <td>{{ c.level }}/{{ maxLevel(c.ascension) }}</td>
-            <td>C{{ c.constellation }}</td>
-            <td>{{ TALENTS.map((key) => c.talent[key] ?? '—').join(' / ') }}</td>
-            <td>{{ c.weapon ? gameName('weapons', c.weapon.key) : t('noWeapon') }}</td>
-            <td>{{ c.cv.toFixed(1) }}</td>
-            <td>
-              <button
-                type="button"
-                class="icon-button"
-                :disabled="!hasCharacterStats(c.key)"
-                :aria-label="t('optimizeCharacter', { name: c.name })"
-                @click="optimize(c)"
-              >
-                <Calculator :size="18" aria-hidden="true" />
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <CharacterTable
+      v-else-if="visible.length"
+      v-model:sort="sort"
+      v-model:ascending="ascending"
+      :characters="visible"
+      :friendship="sorts.includes('friendship')"
+      @open="selectedKey = $event"
+      @optimize="optimize"
+    />
     <div v-if="!characters.length" class="panel empty-state">
       <Search :size="30" aria-hidden="true" />
       <h2>{{ t('empty') }}</h2>

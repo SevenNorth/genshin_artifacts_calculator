@@ -12,6 +12,8 @@ Reference commit: e0fa7aa4ba7a49095666f644d56a4bdd799b72c5
 
 The character roster and detail UI in `src/pages/CharactersPage.vue`, `src/components/characters/`, and `src/characters.css` are adapted from `CharacterToolbar.vue`, `CharacterCard.vue`, `CharacterModal.vue`, `CharacterDetail.vue`, `TalentLevels.vue`, `ConstellationIcons.vue`, and the character showcase. `src/data/characters.ts` adapts the roster join, optional capture fields, filters, facet counts, CV/RV and sorting from `apps/tracker/src/data/characters.ts` and `packages/shared/src/artifact.ts`; `src/utils/wiki.ts` adapts `apps/tracker/src/lib/wiki.ts`. Local changes use Vue state and local IndexedDB snapshots, standalone CSS, and a native dialog; remove account APIs, sharing, custom artwork and guides; retain Wiki navigation and add an optimizer action and Chinese/English UI.
 
+`src/components/characters/CharacterTable.vue` and `TalentChips.vue` adapt the upstream CharacterTable, SortHeader, LevelText, TalentChips, CritValue and build CV tiers. The local version retains the optimizer action and uses local snapshots and CSS.
+
 MIT License
 
 Copyright (c) 2026 tawan475

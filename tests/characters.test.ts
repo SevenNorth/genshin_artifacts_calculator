@@ -18,6 +18,14 @@ afterEach(() => {
 })
 
 describe('character roster adaptation', () => {
+  it('includes circlet main stats in artifact CRIT but only substats in CV', () => {
+    const inventory = inventoryFixture(1)
+    inventory.artifacts[0]!.substats.push({ key: 'critRate_', value: 3.9 })
+    inventory.characters.push({ key: 'Amber', level: 1, ascension: 0, constellation: 0 })
+    const [equipped, empty] = buildRoster(createSnapshot(inventory, 'synthetic.json'))
+    expect(equipped).toMatchObject({ critRate: 35, critDmg: 39, cv: 46.8 })
+    expect(empty).toMatchObject({ critRate: null, critDmg: null })
+  })
   it('joins existing gear, preserves independent copies, and reads validated optional fields from raw data', () => {
     const inventory = inventoryFixture()
     const raw = {

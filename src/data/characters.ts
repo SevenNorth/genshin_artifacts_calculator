@@ -1,6 +1,7 @@
 /** Adapted from teyvat.me-tracker's characters.ts; see THIRD_PARTY_NOTICES.md. */
 import {
   artifactMainStat,
+  displayStat,
   computeStats,
   hasCharacterStats,
   hasWeaponStats,
@@ -31,6 +32,8 @@ export interface CharacterView extends Character {
   obtainedAt: number | null
   gaps: Gap[]
   cv: number
+  critRate: number | null
+  critDmg: number | null
   haystack: string
 }
 export interface CharacterFilters {
@@ -92,6 +95,20 @@ export function characterArt(
 export const elementIcon = (element: string | null) =>
   imageUrl(elementImage(element as (typeof ELEMENTS)[number]))
 
+function artifactCrit(pieces: Artifact[], key: 'critRate_' | 'critDMG_') {
+  if (!pieces.length) return null
+  let total = 0
+  for (const piece of pieces) {
+    if (piece.mainStatKey === key) {
+      const main = artifactMainStat(piece.rarity, piece.level, key)
+      if (main === undefined) return null
+      total += displayStat(key, main)
+    }
+    for (const sub of piece.substats) if (sub.key === key) total += sub.value
+  }
+  return Number(total.toFixed(1))
+}
+
 export function buildRoster(snapshot: Snapshot): CharacterView[] {
   const rawCharacters = new Map<string, Record<string, unknown>>()
   if (Array.isArray(snapshot.raw.characters))
@@ -151,6 +168,8 @@ export function buildRoster(snapshot: Snapshot): CharacterView[] {
       obtainedAt:
         finite(extra.obtainedAt, 1, 8.64e12) === null ? null : Number(extra.obtainedAt) * 1000,
       cv: Number(artifacts.reduce((sum, a) => sum + artifactCV(a), 0).toFixed(1)),
+      critRate: artifactCrit(artifacts, 'critRate_'),
+      critDmg: artifactCrit(artifacts, 'critDMG_'),
       haystack: [
         name,
         gameName('characters', c.key, 'zh-CN'),

@@ -1,18 +1,13 @@
 <script setup lang="ts">
-import { Calculator, Heart, Wrench } from 'lucide-vue-next'
+import { Calculator, Heart } from 'lucide-vue-next'
 import { computed } from 'vue'
 import GameIcon from '../GameIcon.vue'
-import {
-  characterArt,
-  elementIcon,
-  maxLevel,
-  TALENTS,
-  type CharacterView,
-} from '../../data/characters'
+import { characterArt, elementIcon, maxLevel, type CharacterView } from '../../data/characters'
 import { gameName, weaponInfo } from '../../data/game'
 import { hasCharacterStats } from '@gdt/game-data/stats'
 import { locale, t } from '../../i18n'
 import { characterGrowth } from '../../data/character-growth'
+import TalentChips from './TalentChips.vue'
 
 const props = defineProps<{ character: CharacterView }>()
 defineEmits<{ open: []; optimize: [] }>()
@@ -70,9 +65,6 @@ const expText = (exp: number, need: number) =>
             <span class="constellation-badge" :class="{ 'is-max': c.constellation === 6 }"
               >C{{ c.constellation }}</span
             >
-            <span v-if="c.gaps.length" class="build-gaps" :title="t('needs')"
-              ><Wrench :size="12" aria-hidden="true" />{{ c.gaps.length }}</span
-            >
           </div>
           <div class="roster-card-progress">
             <div>
@@ -112,11 +104,7 @@ const expText = (exp: number, need: number) =>
               ></progress>
             </div>
           </div>
-          <div class="roster-talent-chips">
-            <span v-for="key in TALENTS" :key="key" :title="t(key)">{{
-              c.talent[key] ?? '—'
-            }}</span>
-          </div>
+          <TalentChips class="roster-talent-chips" :talent="c.talent" />
         </div>
       </div>
       <div class="roster-card-footer">
