@@ -512,15 +512,17 @@ code {
   align-items: center;
 }
 main {
+  --content-padding-block: 32px;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 32px max(32px, (100% - 1616px) / 2);
+  padding: var(--content-padding-block) max(32px, (100% - 1616px) / 2);
   outline: 0;
 }
 main > search {
   position: sticky;
-  top: 0;
+  /* 抵消滚动容器的顶部内边距，使筛选区贴合顶栏下沿。 */
+  top: calc(-1 * var(--content-padding-block));
   z-index: 10;
   max-block-size: 50%;
   overflow: auto;
@@ -2051,7 +2053,8 @@ dialog::backdrop {
     padding-inline: 24px;
   }
   main {
-    padding: 26px 24px;
+    --content-padding-block: 26px;
+    padding: var(--content-padding-block) 24px;
   }
   .optimizer-layout {
     grid-template-columns: minmax(310px, 360px) minmax(0, 1fr);
@@ -2335,7 +2338,8 @@ dialog::backdrop {
     display: none;
   }
   main {
-    padding: 23px 16px;
+    --content-padding-block: 23px;
+    padding: var(--content-padding-block) 16px;
   }
   .page-heading {
     margin-bottom: 20px;
