@@ -19,6 +19,17 @@
 
 ## 已完成任务
 
+### 清理未使用组件（2026-12-15）
+
+- 状态：done
+- 目的与结果：核对组件引用、路由、测试及动态加载，删除无引用的 UiPanel 和仅被索引导出的 SelectItemText、SelectSeparator、TableCaption、TableEmpty、TableFooter，共 6 个组件。
+- 已清理对应索引导出、UiPanel 专属样式和第三方说明；SelectItem 继续使用 reka-ui 的 SelectItemText。
+- 验证：`npm run type-check`、`npm test`（44 项）、`npm run build` 和 `git diff --check` 通过；源码中无已删除组件的残留引用。构建仍有主包超过 500 kB 的提示。
+- 阻塞：无。未操作浏览器。
+- 下一步：后续添加基础组件时按实际使用范围保留文件与导出。
+- 完成条件：确认未使用的组件及关联代码已移除，现有类型检查、测试与构建通过。
+- 最近更新：2026-12-15
+
 ### 全站选择框迁移到 shadcn-vue Select（2026-12-15）
 
 - 状态：done

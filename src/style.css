@@ -2633,16 +2633,6 @@ dialog::backdrop {
 .ui-stat-delta {
   font-size: 0.8rem;
 }
-.ui-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-  padding: 14px 20px;
-}
-.ui-panel-body {
-  padding: 20px;
-}
 @media (min-width: 481px) and (max-width: 900px) {
   .brand-row {
     justify-content: center;
