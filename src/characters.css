@@ -1095,6 +1095,41 @@ main:has(> .roster-page) {
   color: var(--ink);
   box-shadow: 0 1px 3px #0f172a14;
 }
+.talent-preview-level {
+  margin-block: 12px;
+}
+.talent-preview-level-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 4px;
+  color: var(--secondary);
+  font-size: 13px;
+}
+.talent-preview-level-heading output {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.talent-preview-level [data-slot='slider'] {
+  min-block-size: 32px;
+}
+.talent-preview-level-dots {
+  position: absolute;
+  inset-inline: 8px;
+  inset-block-start: 50%;
+  pointer-events: none;
+}
+.talent-preview-level-dot {
+  position: absolute;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+  transform: translate(-50%, -50%);
+}
+.talent-preview-level-dot.is-reached {
+  background: #fff;
+}
 .game-description {
   font-size: 13px;
   line-height: 1.8;

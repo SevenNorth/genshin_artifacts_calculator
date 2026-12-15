@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiSelect from '../ui/UiSelect.vue'
+import { Slider } from '../ui/slider'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   BookOpen,
@@ -63,6 +63,10 @@ const loading = ref(false),
 const { tip, pinned, panel, bindTip, closeTip } = useDetailTip()
 const tab = ref<'description' | 'attributes'>('description'),
   previewLevel = ref(1)
+function onPreviewLevelChange(values: number[] | undefined) {
+  const level = values?.[0]
+  if (level !== undefined) previewLevel.value = level
+}
 const boosts = ref<{ c3: string; c5: string }>({ c3: '', c5: '' })
 const imageFailed = ref(false)
 const fullFailed = ref(false)
@@ -567,18 +571,30 @@ const tipName = computed(
         /></template>
         <template v-else-if="activeEntry"
           ><template v-if="tab === 'attributes' && tip.kind === 'talent'"
-            ><template v-if="tip === pinned"
-              ><label for="talent-preview-level">{{ t('previewLevel') }}</label
-              ><UiSelect
-                id="talent-preview-level"
-                v-model="previewLevel"
-                :options="[
-                  ...Array.from({ length: 15 }, (_, index) => index + 1).map((i) => ({
-                    value: i,
-                    label: 'Lv. ' + i,
-                  })),
-                ]"
-            /></template>
+            ><div v-if="tip === pinned" class="talent-preview-level">
+              <div class="talent-preview-level-heading">
+                <span id="talent-preview-level-label">{{ t('previewLevel') }}</span>
+                <output>Lv. {{ previewLevel }}</output>
+              </div>
+              <Slider
+                :model-value="[previewLevel]"
+                :min="1"
+                :max="15"
+                :step="1"
+                aria-labelledby="talent-preview-level-label"
+                @update:model-value="onPreviewLevelChange"
+              >
+                <span class="talent-preview-level-dots" aria-hidden="true">
+                  <span
+                    v-for="level in 15"
+                    :key="level"
+                    class="talent-preview-level-dot"
+                    :class="{ 'is-reached': level <= previewLevel }"
+                    :style="{ left: `${((level - 1) / 14) * 100}%` }"
+                  />
+                </span>
+              </Slider>
+            </div>
             <p v-if="c.talent[TALENTS[tip.index]!] === null" class="muted">
               {{ t('previewHint') }}
             </p>

@@ -44,7 +44,7 @@ SOFTWARE.
 
 Source: https://github.com/unovue/shadcn-vue
 
-`src/components/ui/button/`, `src/components/ui/separator/`, `src/components/ui/table/` and `src/components/ui/select/` were generated with shadcn-vue 2.9.0 from the New York registry. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters. Select uses the existing Lucide dependency and allows its portal to stay inside native dialogs and popovers.
+`src/components/ui/button/`, `src/components/ui/separator/`, `src/components/ui/table/`, `src/components/ui/select/` and `src/components/ui/slider/` were generated with shadcn-vue 2.9.0 from the New York registry. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters. Select uses the existing Lucide dependency and allows its portal to stay inside native dialogs and popovers. Slider forwards accessible labels to its thumbs.
 
 MIT License
 
