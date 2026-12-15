@@ -19,6 +19,17 @@
 
 ## 已完成任务
 
+### 角色详情迁移到 shadcn-vue Dialog / Popover（2026-12-15）
+
+- 状态：done
+- 已完成：角色详情改为受控 Dialog 与共用 Popover，保留悬停 120ms、点击固定、临时预览后恢复、定位偏好、布局及天赋滑块；由 reka-ui 管理通用定位与监听，补充焦点与逐层关闭适配。
+- 验证：类型检查、48 项测试、生产构建和差异检查通过；新增 7 项 DOM 模拟测试。构建保留主包超过 500 kB 的提示。
+- 阻塞：无。未操作浏览器；代码迁移已完成，实际布局与交互待人工验收。
+- 下一步：人工检查明暗主题、窄屏与长内容避让、滚动、触屏、Tab / Esc 和焦点返回，详见验证记录。
+- 方案与进度：[方案](changes/completed/character-detail-layers/proposal.md)、[任务](changes/completed/character-detail-layers/tasks.md)、[验证记录](changes/completed/character-detail-layers/progress.md)。
+- 完成条件：两层容器已迁移并通过自动化检查，明确区分 DOM 模拟验证与浏览器验收。
+- 最近更新：2026-12-15
+
 ### 天赋等级滑块显示步进圆点（2026-12-15）
 
 - 状态：done
@@ -43,6 +54,7 @@
 
 ### 角色详情 Dialog 与 Popover 迁移评估（2026-12-15）
 
+- 后续实施：已完成上方的角色详情迁移任务；以下为迁移前的评估记录。
 - 状态：done
 - 已完成：核对 CharacterModal、use-detail-tip、样式与现有测试，并对照 shadcn-vue 官方 Dialog / Popover 示例和当前安装的 reka-ui 源码。
 - 现状：主弹窗使用原生 dialog；内部使用原生手动 popover、自定义悬停 / 固定状态及定位算法。现有测试覆盖状态切换和定位，未覆盖真实 DOM 的焦点与嵌套层关闭。

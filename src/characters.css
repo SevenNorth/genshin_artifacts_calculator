@@ -323,7 +323,9 @@ main:has(> .roster-page) {
   block-size: 30px;
 }
 .character-dialog {
+  display: block;
   position: fixed;
+  margin: 0;
   inline-size: min(1300px, calc(100% - 32px));
   block-size: min(850px, calc(100dvh - 32px));
   scrollbar-gutter: stable;
@@ -337,7 +339,7 @@ main:has(> .roster-page) {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.character-dialog::backdrop {
+.character-dialog-overlay {
   background: #0f172a99;
   overflow: hidden;
   overscroll-behavior: contain;
@@ -1024,12 +1026,9 @@ main:has(> .roster-page) {
   margin-block-start: 13px;
 }
 .character-tip {
-  position: fixed;
-  inset: auto;
   margin: 0;
-  z-index: 6;
   inline-size: min(22rem, calc(100vw - 16px));
-  max-block-size: calc(100dvh - 16px);
+  max-block-size: min(calc(100dvh - 16px), var(--reka-popover-content-available-height));
   padding: 12px;
   color: var(--ink);
   border: 1px solid var(--line);

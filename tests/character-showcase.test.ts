@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
-import { tipPosition, useDetailTip } from '../src/components/characters/use-detail-tip'
+import { detailPlacement, useDetailTip } from '../src/components/characters/use-detail-tip'
 import { pieceScores } from '../src/components/characters/piece-scores'
 import { inferArtifactRolls } from '../src/data/artifact-rolls'
 import { inventoryFixture } from './fixtures'
@@ -10,7 +10,7 @@ describe('character detail panels', () => {
     vi.useFakeTimers()
     const scope = effectScope()
     try {
-      const { bindTip, tip, pinned } = scope.run(useDetailTip)!
+      const { bindTip, tip, pinned } = scope.run(() => useDetailTip('details'))!
       const c1 = () => bindTip('constellation', 0)
       const c2 = bindTip('constellation', 1)
       const mouse = { pointerType: 'mouse', currentTarget: {} } as PointerEvent
@@ -34,40 +34,25 @@ describe('character detail panels', () => {
     }
   })
 
-  it('puts the skill preview above the bottom-left trigger and keeps it on screen', () => {
-    const box = { left: 157, right: 229, width: 72, top: 641, bottom: 735 }
-    const panel = tipPosition(box, 'talent', 352, 520, 1634, 832)
-    expect(panel.left + 176).toBe(193)
-    expect(panel.top + 520).toBe(box.top - 8)
+  it('prefers left/start for artifacts and right/start for constellations', () => {
+    expect(detailPlacement('piece')).toEqual({ side: 'left', align: 'start' })
+    expect(detailPlacement('constellation')).toEqual({ side: 'right', align: 'start' })
+    expect(detailPlacement('talent')).toEqual({ side: 'bottom', align: 'center' })
   })
 
-  it('places a constellation on the right and the last artifact on the left', () => {
-    const box = { left: 500, right: 554, width: 54, top: 225, bottom: 279 }
-    expect(tipPosition(box, 'constellation', 352, 330, 1400, 840).left).toBe(562)
-    const piece = { left: 960, right: 1300, width: 340, top: 620, bottom: 740 }
-    const panel = tipPosition(piece, 'piece', 352, 580, 1400, 840)
-    expect(panel.left + 352).toBe(piece.left - 8)
-    expect(panel.top + 580).toBe(832)
-  })
-
-  it('keeps artifact details to the left even on wide screens, aligned with the card', () => {
-    const piece = { left: 905, right: 1248, width: 343, top: 122, bottom: 243 }
-    const panel = tipPosition(piece, 'piece', 396, 588, 1920, 945)
-    expect(panel.left).toBe(501)
-    expect(panel.top).toBe(piece.top)
-  })
-
-  it('uses the right side when an artifact has no room on the left', () => {
-    const piece = { left: 50, right: 390, width: 340, top: 100, bottom: 220 }
-    expect(tipPosition(piece, 'piece', 396, 500, 900, 800).left).toBe(398)
-  })
-
-  it('fits a long preview above the trigger when neither side fits', () => {
-    const box = { left: 20, right: 340, width: 320, top: 500, bottom: 612 }
-    const panel = tipPosition(box, 'piece', 344, 800, 360, 640)
-    expect(panel.left).toBe(8)
-    expect(panel.top).toBe(8)
-    expect(panel.top + panel.maxHeight).toBeLessThanOrEqual(box.top - 8)
+  it('cancels pending previews when the scope is disposed', () => {
+    vi.useFakeTimers()
+    const scope = effectScope()
+    try {
+      const { bindTip, tip } = scope.run(() => useDetailTip('details'))!
+      bindTip('talent').onPointerenter({ pointerType: 'mouse', currentTarget: {} } as PointerEvent)
+      scope.stop()
+      vi.advanceTimersByTime(120)
+      expect(tip.value).toBeNull()
+    } finally {
+      scope.stop()
+      vi.useRealTimers()
+    }
   })
 })
 
