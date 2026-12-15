@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiSelect from '../components/ui/UiSelect.vue'
 import { computed, ref } from 'vue'
 import {
   History,
@@ -89,17 +90,16 @@ const date = (time: number | null) => (time ? new Date(time).toLocaleString('zh-
     <div class="section-heading">
       <h2><ArrowRightLeft :size="18" />快照数量对比</h2>
       <label for="comparison"
-        >将当前快照与<select id="comparison" v-model="compareId">
-          <option value="">选择另一份快照</option>
-          <option
-            v-for="s in store.data.snapshots.filter((s) => s.id !== store.data.activeId)"
-            :key="s.id"
-            :value="s.id"
-          >
-            {{ s.name }}
-          </option>
-        </select></label
-      >
+        >将当前快照与<UiSelect
+          id="comparison"
+          v-model="compareId"
+          :options="[
+            { value: '', label: '选择另一份快照' },
+            ...store.data.snapshots
+              .filter((s) => s.id !== store.data.activeId)
+              .map((s) => ({ value: s.id, label: s.name })),
+          ]"
+      /></label>
     </div>
     <p
       v-if="compare && store.active?.uid && compare.uid && store.active.uid !== compare.uid"
@@ -109,8 +109,7 @@ const date = (time: number | null) => (time ? new Date(time).toLocaleString('zh-
     </p>
     <div v-if="compare && compare.id !== store.data.activeId" class="comparison-grid">
       <div v-for="r in rows" :key="r.title">
-        <span>{{ r.title }}</span
-        ><strong>{{ r.b }} <ArrowRightLeft :size="14" /> {{ r.a }}</strong
+        <span>{{ r.title }}</span><strong>{{ r.b }} <ArrowRightLeft :size="14" /> {{ r.a }}</strong
         ><small :class="r.a >= r.b ? 'positive' : 'negative'"
           >{{ r.a >= r.b ? '+' : '' }}{{ r.a - r.b }}</small
         >

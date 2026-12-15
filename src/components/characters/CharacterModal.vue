@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiSelect from '../ui/UiSelect.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import {
   BookOpen,
@@ -557,8 +558,9 @@ const tipName = computed(
               :key="bonus.pieces"
               :class="{ 'inactive-set-bonus': set.count < bonus.pieces }"
             >
-              <strong>{{ t('pieces', { count: bonus.pieces }) }}</strong
-              ><GameText :text="bonus.description" />
+              <strong>{{ t('pieces', { count: bonus.pieces }) }}</strong><GameText
+                :text="bonus.description"
+              />
             </div>
           </section>
           <GameText v-if="pieceLore" class="muted" :text="pieceLore"
@@ -567,10 +569,16 @@ const tipName = computed(
           ><template v-if="tab === 'attributes' && tip.kind === 'talent'"
             ><template v-if="tip === pinned"
               ><label for="talent-preview-level">{{ t('previewLevel') }}</label
-              ><select id="talent-preview-level" v-model.number="previewLevel">
-                <option v-for="i in 15" :key="i" :value="i">Lv. {{ i }}</option>
-              </select></template
-            >
+              ><UiSelect
+                id="talent-preview-level"
+                v-model="previewLevel"
+                :options="[
+                  ...Array.from({ length: 15 }, (_, index) => index + 1).map((i) => ({
+                    value: i,
+                    label: 'Lv. ' + i,
+                  })),
+                ]"
+            /></template>
             <p v-if="c.talent[TALENTS[tip.index]!] === null" class="muted">
               {{ t('previewHint') }}
             </p>

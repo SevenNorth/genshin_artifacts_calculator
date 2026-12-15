@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiSelect from '../components/ui/UiSelect.vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -125,36 +126,45 @@ function compatible(w: Weapon) {
         />
       </div>
       <label class="filter-field"
-        >星级<select v-model="rarity">
-          <option value="">全部星级</option>
-          <option v-for="r in [5, 4, 3, 2, 1]" :key="r" :value="String(r)">{{ r }} 星</option>
-        </select></label
+        >星级<UiSelect
+          v-model="rarity"
+          :options="[
+            { value: '', label: '全部星级' },
+            ...[5, 4, 3, 2, 1].map((r) => ({ value: String(r), label: r + ' 星' })),
+          ]" /></label
       ><label class="filter-field"
-        >装备状态<select v-model="equipped">
-          <option value="all">全部状态</option>
-          <option value="free">未装备</option>
-          <option value="equipped">已装备</option>
-        </select></label
+        >装备状态<UiSelect
+          v-model="equipped"
+          :options="[
+            { value: 'all', label: '全部状态' },
+            { value: 'free', label: '未装备' },
+            { value: 'equipped', label: '已装备' },
+          ]" /></label
       ><template v-if="kind === 'artifacts'"
         ><label class="filter-field"
-          >部位<select v-model="slot">
-            <option value="">全部部位</option>
-            <option v-for="s in SLOTS" :key="s" :value="s">{{ slotNames[s] }}</option>
-          </select></label
+          >部位<UiSelect
+            v-model="slot"
+            :options="[
+              { value: '', label: '全部部位' },
+              ...SLOTS.map((s) => ({ value: s, label: slotNames[s] })),
+            ]" /></label
         ><label class="filter-field"
-          >套装<select v-model="set">
-            <option value="">全部套装</option>
-            <option v-for="s in sets" :key="s" :value="s">{{ gameName('sets', s) }}</option>
-          </select></label
+          >套装<UiSelect
+            v-model="set"
+            :options="[
+              { value: '', label: '全部套装' },
+              ...sets.map((s) => ({ value: s, label: gameName('sets', s) })),
+            ]" /></label
         ><label class="filter-field short"
           >最低等级<input v-model.number="minLevel" type="number" min="0" max="20" /></label
         ><label class="filter-field"
-          >排序<select v-model="sort">
-            <option value="level">等级优先</option>
-            <option value="cv">副词条双暴分优先</option>
-          </select></label
-        ></template
-      >
+          >排序<UiSelect
+            v-model="sort"
+            :options="[
+              { value: 'level', label: '等级优先' },
+              { value: 'cv', label: '副词条双暴分优先' },
+            ]" /></label
+      ></template>
     </UiStickyFilters>
     <div class="list-summary">
       <span

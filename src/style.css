@@ -1003,7 +1003,7 @@ td {
   margin: 0;
   min-width: 100px;
 }
-.filter-field select,
+.filter-field .ui-select,
 .filter-field input {
   display: block;
   margin-top: 5px;
@@ -1422,7 +1422,7 @@ td {
   margin-bottom: 8px;
 }
 .target-row input,
-.target-row select {
+.target-row .ui-select-trigger {
   padding: 7px;
   font-size: 0.8rem;
   min-height: 38px;
@@ -1482,7 +1482,7 @@ td {
   grid-template-columns: 1.6fr 1fr;
   gap: 8px;
 }
-.sort-fields select {
+.sort-fields .ui-select-trigger {
   font-size: 0.83rem;
   padding-left: 8px;
 }
@@ -1642,13 +1642,15 @@ progress {
   font-size: 0.75rem;
   white-space: nowrap;
 }
-.result-sort select {
+.result-sort .ui-select {
   width: auto;
-  min-height: 34px;
   font-size: 0.75rem;
+}
+.result-sort .ui-select-trigger {
+  min-height: 34px;
   padding: 5px 7px;
 }
-.result-sort select:first-of-type {
+.result-sort .ui-select:first-of-type {
   flex: 1;
 }
 .build-card {
@@ -1829,7 +1831,7 @@ progress {
   margin: 0;
   font-size: 0.75rem;
 }
-.comparison .section-heading select {
+.comparison .section-heading .ui-select {
   font-size: 0.75rem;
   max-width: 220px;
   min-height: 36px;

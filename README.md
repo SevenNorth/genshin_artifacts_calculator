@@ -25,6 +25,8 @@ npx shadcn-vue@2.9.0 add tooltip
 
 在 Vue 中通过 `@/components/ui/button` 等路径导入组件。主题映射见 [tailwind.css](src/tailwind.css)，深色模式沿用 `data-theme="dark"`。为保留现有页面的基础样式，未启用 Tailwind Preflight。添加组件后请检查原生控件样式和明暗主题。
 
+业务选择框统一使用 [UiSelect](src/components/ui/UiSelect.vue)，内部基于 shadcn-vue Select，支持分组、禁用项和字符串 / 数字 / null 值。新增选择框沿用此组件；原生 dialog 和 popover 内的菜单会挂载到对应容器。
+
 ## 使用
 
 1. 点击右上角「导入数据」，选择 GOOD / Leyline JSON，或本工具导出的完整备份。不提供演示数据入口。

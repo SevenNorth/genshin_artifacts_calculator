@@ -10,7 +10,7 @@ The global scrollbar styles in `src/style.css` adapt `apps/tracker/src/assets/ma
 
 `src/components/ui/UiEmpty.vue`, `UiStat.vue`, and `UiPanel.vue` are adapted from this project. Local changes simplify props and dependencies, use local CSS instead of Tailwind utility classes, and remove server / account / internationalization / sticky-toolbar coupling. The slate, indigo and amber palette and IndexedDB storage approach also follow this project. Whole account views were not copied because they depend on the original API, shared codecs, live-sync and account contexts.
 
-`src/components/ui/UiSelect.vue` adapts the original native-select wrapper, grouped options, attribute forwarding and Lucide chevron, using local CSS. `src/components/AppearanceButton.vue` adapts `components/shell/AppearanceButton.vue` and the language controls in `components/settings/AppearanceControls.vue`: the Globe button opens a native dialog with the two locally supported languages, saved to the local workspace.
+`src/components/ui/UiSelect.vue` retains the original grouped-options interface and attribute forwarding, with its native control replaced by shadcn-vue Select. `src/components/AppearanceButton.vue` adapts `components/shell/AppearanceButton.vue` and the language controls in `components/settings/AppearanceControls.vue`: the Globe button opens a native dialog with the two locally supported languages, saved to the local workspace.
 
 The character roster and detail UI in `src/pages/CharactersPage.vue`, `src/components/characters/`, and `src/characters.css` are adapted from `CharacterToolbar.vue`, `CharacterCard.vue`, `CharacterModal.vue`, `CharacterDetail.vue`, `TalentLevels.vue`, `ConstellationIcons.vue`, and the character showcase. `src/data/characters.ts` adapts the roster join, optional capture fields, filters, facet counts, CV/RV and sorting from `apps/tracker/src/data/characters.ts` and `packages/shared/src/artifact.ts`; `src/utils/wiki.ts` adapts `apps/tracker/src/lib/wiki.ts`. Local changes use Vue state and local IndexedDB snapshots, standalone CSS, and a native dialog; remove account APIs, sharing, custom artwork and guides; retain Wiki navigation and add an optimizer action and Chinese/English UI.
 
@@ -44,7 +44,7 @@ SOFTWARE.
 
 Source: https://github.com/unovue/shadcn-vue
 
-`src/components/ui/button/`, `src/components/ui/separator/` and `src/components/ui/table/` were generated with shadcn-vue 2.9.0 from the New York registry. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters.
+`src/components/ui/button/`, `src/components/ui/separator/`, `src/components/ui/table/` and `src/components/ui/select/` were generated with shadcn-vue 2.9.0 from the New York registry. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters. Select uses the existing Lucide dependency and allows its portal to stay inside native dialogs and popovers.
 
 MIT License
 

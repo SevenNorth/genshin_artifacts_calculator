@@ -1,74 +1,105 @@
 <script setup lang="ts" generic="T extends string | number | null">
-import { ChevronDown } from 'lucide-vue-next'
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from './select'
 
 export interface SelectOption<V> {
   value: V
   label: string
+  disabled?: boolean
 }
 export interface SelectGroup<V> {
   group: string
   options: readonly SelectOption<V>[]
 }
 
-// Adapted from Teyvat.me's native select; see THIRD_PARTY_NOTICES.md.
 defineOptions({ inheritAttrs: false })
-defineProps<{ options: readonly (SelectOption<T> | SelectGroup<T>)[]; invalid?: boolean }>()
+const props = defineProps<{
+  options: readonly (SelectOption<T> | SelectGroup<T>)[]
+  invalid?: boolean
+  disabled?: boolean
+  required?: boolean
+  name?: string
+}>()
 const model = defineModel<T>({ required: true })
+const root = ref<HTMLElement>()
+const portalTarget = shallowRef<HTMLElement>()
 const isGroup = (entry: SelectOption<T> | SelectGroup<T>): entry is SelectGroup<T> =>
   'group' in entry
+const flatOptions = computed(() =>
+  props.options.flatMap((entry) => (isGroup(entry) ? entry.options : [entry])),
+)
+// Reka reserves the empty string; encoding also preserves number and null values.
+const encode = (value: T) => JSON.stringify(value)
+const selected = computed(() => (props.required && model.value === '' ? '' : encode(model.value)))
+function select(value: unknown) {
+  const option = flatOptions.value.find((entry) => encode(entry.value) === value)
+  if (option && !option.disabled) model.value = option.value
+}
+onMounted(() => {
+  // Native dialogs and popovers need the menu inside their top layer.
+  portalTarget.value = root.value?.closest<HTMLElement>('dialog, [popover]') ?? undefined
+})
 </script>
 
 <template>
-  <div class="ui-select" :class="$attrs.class">
-    <select
-      v-bind="{ ...$attrs, class: undefined }"
-      v-model="model"
-      :aria-invalid="invalid || undefined"
+  <div ref="root" class="ui-select" :class="$attrs.class">
+    <Select
+      :model-value="selected"
+      :disabled="disabled"
+      :required="required"
+      :name="name"
+      @update:model-value="select"
     >
-      <template
-        v-for="entry in options"
-        :key="isGroup(entry) ? `group:${entry.group}` : String(entry.value)"
+      <SelectTrigger
+        v-bind="{ ...$attrs, class: undefined }"
+        :aria-invalid="invalid || undefined"
+        class="ui-select-trigger"
       >
-        <optgroup v-if="isGroup(entry)" :label="entry.group">
-          <option v-for="option in entry.options" :key="String(option.value)" :value="option.value">
-            {{ option.label }}
-          </option>
-        </optgroup>
-        <option v-else :value="entry.value">{{ entry.label }}</option>
-      </template>
-    </select>
-    <ChevronDown :size="16" class="ui-select-chevron" aria-hidden="true" />
+        <SelectValue>{{ flatOptions.find((entry) => entry.value === model)?.label }}</SelectValue>
+      </SelectTrigger>
+      <SelectContent :to="portalTarget">
+        <template
+          v-for="entry in options"
+          :key="isGroup(entry) ? `group:${entry.group}` : encode(entry.value)"
+        >
+          <SelectGroup v-if="isGroup(entry)">
+            <SelectLabel>{{ entry.group }}</SelectLabel>
+            <SelectItem
+              v-for="option in entry.options"
+              :key="encode(option.value)"
+              :value="encode(option.value)"
+              :disabled="option.disabled"
+            >
+              {{ option.label }}
+            </SelectItem>
+          </SelectGroup>
+          <SelectItem v-else :value="encode(entry.value)" :disabled="entry.disabled">{{
+            entry.label
+          }}</SelectItem>
+        </template>
+      </SelectContent>
+    </Select>
   </div>
 </template>
 
 <style scoped>
 .ui-select {
-  position: relative;
   min-inline-size: 0;
 }
-.ui-select select {
-  appearance: none;
-  padding-inline: 12px 36px;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px #0f172a0d;
-}
-.ui-select select:focus-visible {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.ui-select select[aria-invalid='true'] {
-  border-color: #dc2626;
-}
-.ui-select-chevron {
-  position: absolute;
-  inset-inline-end: 12px;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: var(--muted);
-}
-@media (forced-colors: active) {
-  .ui-select select:focus-visible {
-    box-shadow: none;
-  }
+.ui-select-trigger {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 36px;
+  background: var(--surface);
+  font: inherit;
+  text-align: start;
 }
 </style>

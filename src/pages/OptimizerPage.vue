@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiSelect from '../components/ui/UiSelect.vue'
 import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
 import {
   Sparkles,
@@ -257,26 +258,41 @@ async function save(result: BuildResult, rank: number) {
           </div>
         </div>
         <label for="character">选择角色</label
-        ><select id="character" v-model="config.characterKey" required>
-          <option value="" disabled>请选择角色</option>
-          <option
-            v-for="c in inv?.characters"
-            :key="c.key"
-            :value="c.key"
-            :disabled="!hasCharacterStats(c.key)"
-          >
-            {{ gameName('characters', c.key) }} · Lv.{{ c.level
-            }}{{ hasCharacterStats(c.key) ? '' : '（暂缺数值）' }}
-          </option>
-        </select>
+        ><UiSelect
+          id="character"
+          v-model="config.characterKey"
+          required
+          :options="[
+            { value: '', label: '请选择角色', disabled: true },
+            ...(inv?.characters ?? []).map((c) => ({
+              value: c.key,
+              label:
+                gameName('characters', c.key) +
+                ' · Lv.' +
+                c.level +
+                (hasCharacterStats(c.key) ? '' : '（暂缺数值）'),
+              disabled: !hasCharacterStats(c.key),
+            })),
+          ]"
+        />
         <label for="weapon">选择武器</label
-        ><select id="weapon" v-model="config.weaponId">
-          <option value="">不装备武器</option>
-          <option v-for="w in weapons" :key="w.id" :value="w.id">
-            {{ gameName('weapons', w.key) }} · Lv.{{ w.level }} · 精{{ w.refinement
-            }}{{ w.location ? ` · ${gameName('characters', w.location)}` : '' }}
-          </option>
-        </select>
+        ><UiSelect
+          id="weapon"
+          v-model="config.weaponId"
+          :options="[
+            { value: '', label: '不装备武器' },
+            ...weapons.map((w) => ({
+              value: w.id,
+              label:
+                gameName('weapons', w.key) +
+                ' · Lv.' +
+                w.level +
+                ' · 精' +
+                w.refinement +
+                (w.location ? ` · ${gameName('characters', w.location)}` : ''),
+            })),
+          ]"
+        />
       </fieldset>
       <fieldset class="config-section">
         <legend><span class="step-number">02</span>套装与主词条</legend>
@@ -298,20 +314,30 @@ async function save(result: BuildResult, rank: number) {
           ><label for="set-a">{{
             config.setMode === 'four' ? '目标四件套' : '第一套（两件）'
           }}</label
-          ><select id="set-a" v-model="config.setA" required>
-            <option value="">选择套装</option>
-            <option v-for="s in sets" :key="s" :value="s">{{ gameName('sets', s) }}</option>
-          </select></template
-        >
+          ><UiSelect
+            id="set-a"
+            v-model="config.setA"
+            required
+            :options="[
+              { value: '', label: '选择套装' },
+              ...sets.map((s) => ({ value: s, label: gameName('sets', s) })),
+            ]"
+        /></template>
         <template v-if="config.setMode === 'twoTwo'"
           ><label for="set-b">第二套（两件）</label
-          ><select id="set-b" v-model="config.setB" required>
-            <option value="">选择套装</option>
-            <option v-for="s in sets" :key="s" :value="s" :disabled="s === config.setA">
-              {{ gameName('sets', s) }}
-            </option>
-          </select></template
-        >
+          ><UiSelect
+            id="set-b"
+            v-model="config.setB"
+            required
+            :options="[
+              { value: '', label: '选择套装' },
+              ...sets.map((s) => ({
+                value: s,
+                label: gameName('sets', s),
+                disabled: s === config.setA,
+              })),
+            ]"
+        /></template>
         <p class="field-note">散件位置自由组合。以下主词条可多选，未选择表示不限。</p>
         <fieldset
           v-for="slot in ['sands', 'goblet', 'circlet'] as const"
@@ -349,16 +375,17 @@ async function save(result: BuildResult, rank: number) {
         </div>
         <div v-for="(t, i) in config.targets" :key="i" class="target-row">
           <label :for="`target-${i}`" class="visually-hidden">第 {{ i + 1 }} 项属性</label
-          ><select :id="`target-${i}`" v-model="t.key">
-            <option
-              v-for="m in METRICS"
-              :key="m"
-              :value="m"
-              :disabled="config.targets.some((x, j) => j !== i && x.key === m)"
-            >
-              {{ metricNames[m] }}
-            </option></select
-          ><label :for="`min-${i}`" class="visually-hidden">{{ metricNames[t.key] }}下限</label
+          ><UiSelect
+            :id="`target-${i}`"
+            v-model="t.key"
+            :options="[
+              ...METRICS.map((m) => ({
+                value: m,
+                label: metricNames[m],
+                disabled: config.targets.some((x, j) => j !== i && x.key === m),
+              })),
+            ]"
+          /><label :for="`min-${i}`" class="visually-hidden">{{ metricNames[t.key] }}下限</label
           ><input
             :id="`min-${i}`"
             type="number"
@@ -434,12 +461,16 @@ async function save(result: BuildResult, rank: number) {
           </div>
         </div>
         <label for="equipped">装备状态</label
-        ><select id="equipped" v-model="config.equipped">
-          <option value="all">全部圣遗物</option>
-          <option value="free">仅未装备</option>
-          <option value="current">未装备＋当前角色装备</option>
-          <option value="equipped">仅已装备</option>
-        </select>
+        ><UiSelect
+          id="equipped"
+          v-model="config.equipped"
+          :options="[
+            { value: 'all', label: '全部圣遗物' },
+            { value: 'free', label: '仅未装备' },
+            { value: 'current', label: '未装备＋当前角色装备' },
+            { value: 'equipped', label: '仅已装备' },
+          ]"
+        />
         <div class="pool-summary">
           <span
             >符合范围 <b>{{ candidateCount }}</b> 件</span
@@ -464,24 +495,36 @@ async function save(result: BuildResult, rank: number) {
           </div>
           <div>
             <label for="seconds">最长搜索时间</label
-            ><select id="seconds" v-model.number="config.seconds">
-              <option :value="5">5 秒 · 快速</option>
-              <option :value="20">20 秒 · 标准</option>
-              <option :value="60">60 秒 · 深入</option>
-              <option :value="120">120 秒 · 更深入</option>
-            </select>
+            ><UiSelect
+              id="seconds"
+              v-model="config.seconds"
+              :options="[
+                { value: 5, label: '5 秒 · 快速' },
+                { value: 20, label: '20 秒 · 标准' },
+                { value: 60, label: '60 秒 · 深入' },
+                { value: 120, label: '120 秒 · 更深入' },
+              ]"
+            />
           </div>
         </div>
         <label for="search-sort">达标后优先优化</label>
         <div class="sort-fields">
-          <select id="search-sort" v-model="config.sortBy">
-            <option value="expectation">攻击 × 双暴期望</option>
-            <option v-for="m in METRICS" :key="m" :value="m">{{ metricNames[m] }}</option></select
-          ><label for="search-direction" class="visually-hidden">优化方向</label
-          ><select id="search-direction" v-model="config.direction">
-            <option value="desc">越高越好</option>
-            <option value="asc">越低越好</option>
-          </select>
+          <UiSelect
+            id="search-sort"
+            v-model="config.sortBy"
+            :options="[
+              { value: 'expectation', label: '攻击 × 双暴期望' },
+              ...METRICS.map((m) => ({ value: m, label: metricNames[m] })),
+            ]"
+          /><label for="search-direction" class="visually-hidden">优化方向</label
+          ><UiSelect
+            id="search-direction"
+            v-model="config.direction"
+            :options="[
+              { value: 'desc', label: '越高越好' },
+              { value: 'asc', label: '越低越好' },
+            ]"
+          />
         </div>
         <label for="include-near" class="checkbox-line"
           ><input id="include-near" v-model="config.includeNear" type="checkbox" /><span
@@ -536,14 +579,22 @@ async function save(result: BuildResult, rank: number) {
         </div>
         <div v-if="report.results.length" class="result-sort">
           <ArrowDownWideNarrow :size="16" /><label for="display-sort">当前方案排序</label
-          ><select id="display-sort" v-model="displaySort">
-            <option value="expectation">攻击 × 双暴期望</option>
-            <option v-for="m in METRICS" :key="m" :value="m">{{ metricNames[m] }}</option></select
-          ><label for="display-direction" class="visually-hidden">结果排序方向</label
-          ><select id="display-direction" v-model="displayDirection">
-            <option value="desc">从高到低</option>
-            <option value="asc">从低到高</option>
-          </select>
+          ><UiSelect
+            id="display-sort"
+            v-model="displaySort"
+            :options="[
+              { value: 'expectation', label: '攻击 × 双暴期望' },
+              ...METRICS.map((m) => ({ value: m, label: metricNames[m] })),
+            ]"
+          /><label for="display-direction" class="visually-hidden">结果排序方向</label
+          ><UiSelect
+            id="display-direction"
+            v-model="displayDirection"
+            :options="[
+              { value: 'desc', label: '从高到低' },
+              { value: 'asc', label: '从低到高' },
+            ]"
+          />
         </div>
         <p v-if="report.results.length" class="field-note">
           达标方案始终优先；未达标按缺口从小到大排列。此处仅重排已保留的方案。
