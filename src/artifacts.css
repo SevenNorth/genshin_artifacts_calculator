@@ -1,0 +1,871 @@
+/* Adapted from Teyvat.me's artifact inventory and game-panel cards. */
+main:has(> .relic-page) {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: 16px;
+  scrollbar-gutter: auto;
+}
+.relic-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+}
+.relic-toolbar {
+  flex: none;
+  padding: 16px;
+  margin-block-end: 16px;
+  max-block-size: 50%;
+  overflow: auto;
+}
+.relic-toolbar-top,
+.relic-toolbar-bottom,
+.relic-filter-chips,
+.relic-filter-chips > div,
+.relic-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.relic-toolbar-top,
+.relic-filter-chips {
+  margin-block-end: 12px;
+}
+.relic-search {
+  flex: 1 1 240px;
+}
+.relic-search input {
+  padding-inline-start: 38px;
+}
+.relic-toolbar-top > .ui-select {
+  inline-size: 160px;
+}
+.relic-filter-chips .roster-chip {
+  min-inline-size: 70px;
+  justify-content: center;
+  flex: none;
+}
+.relic-filter-chips .roster-chip .relic-facet-count {
+  min-inline-size: var(--relic-count-width, 3ch);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.relic-presets {
+  flex: none;
+}
+.relic-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-inline-start: auto;
+  max-inline-size: 100%;
+}
+.relic-set-shortcuts {
+  display: flex;
+  flex: 1 1 280px;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 3px;
+  margin: 0;
+}
+.relic-set-divider {
+  flex: none;
+}
+.relic-set-shortcuts > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 8px;
+  min-block-size: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  flex: none;
+}
+.relic-set-shortcuts > button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.relic-set-shortcuts .game-icon {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 6px;
+}
+.relic-set-shortcuts button > span:last-child {
+  min-inline-size: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.relic-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--secondary);
+  white-space: nowrap;
+}
+.relic-picker-trigger.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.relic-picker-count {
+  min-inline-size: 2ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.relic-picker-panel {
+  inline-size: min(340px, calc(100vw - 24px));
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.relic-picker-options {
+  max-block-size: min(360px, 50dvh);
+  overflow: auto;
+  margin-block: 10px;
+}
+.relic-picker-options > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.relic-picker-options > label:hover {
+  background: var(--sunken);
+  border-radius: 5px;
+}
+.relic-picker-options .game-icon {
+  inline-size: 30px;
+  block-size: 30px;
+  flex: none;
+}
+.relic-picker-options label > span:last-of-type {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.relic-picker-options small {
+  color: var(--muted);
+  min-inline-size: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.relic-picker-panel footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.relic-result-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.relic-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 90px;
+  min-block-size: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--secondary);
+}
+.relic-more-button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.relic-more-count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.relic-results {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+.relic-page > .pagination {
+  flex: none;
+  margin: 12px 0 0;
+}
+.relic-card-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  padding: 2px;
+}
+.relic-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  block-size: 314px;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid light-dark(#d3cab9, #475569);
+  border-radius: 12px;
+  background: light-dark(#ece7dc, #1e293b);
+  color: light-dark(#495364, #e2e8f0);
+  box-shadow: 0 1px 2px #0f172a0d;
+}
+.relic-card-band {
+  position: relative;
+  block-size: 122px;
+  flex: none;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 6px;
+  padding: 10px 12px;
+  overflow: hidden;
+  color: #fff7e6;
+}
+.relic-card-band::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--quality-art);
+  background-size: 100% 100%;
+}
+.relic-card-band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--item-emblem);
+  background-size: 280px 140px;
+  background-position: right center;
+  background-repeat: no-repeat;
+  opacity: 0.5;
+}
+.relic-card-picture {
+  position: absolute;
+  inset-inline-end: 7px;
+  inset-block-start: 14px;
+  inline-size: 94px;
+  block-size: 94px;
+  z-index: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px #46240659);
+}
+.relic-card-heading {
+  position: relative;
+  z-index: 2;
+  padding: 0;
+  max-inline-size: calc(100% - 78px);
+  display: grid;
+  grid-template-rows: 20px 16px 28px;
+  gap: 2px;
+  text-shadow: 0 1px 2px #4624068c;
+}
+.relic-card-heading > strong {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+.relic-card-heading > span {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.relic-card-stars {
+  color: #ffcc32;
+  letter-spacing: 1px;
+}
+.relic-card-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.relic-card-main > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relic-card-main > b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  line-height: 28px;
+}
+.relic-card-scores {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  min-block-size: 22px;
+  align-items: center;
+}
+.relic-card-scores > span {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #1e10048c;
+  white-space: nowrap;
+  line-height: 20px;
+}
+.relic-card-substats {
+  display: grid;
+  grid-template-rows: repeat(4, 24px);
+  align-content: start;
+  gap: 0;
+  flex: 1;
+  min-block-size: 112px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.relic-card-substats > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 21px;
+  font-size: 14px;
+}
+.relic-card-substats dt {
+  margin-inline-end: auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relic-card-substats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.relic-card-substats .roll-bars {
+  flex: none;
+}
+.relic-card-set {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 9px;
+  font-size: 14px;
+  color: light-dark(#39774f, #86efac);
+  block-size: 34px;
+  flex: none;
+}
+.relic-card-set > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relic-card-set > svg {
+  flex: none;
+}
+.relic-card-owner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  block-size: 36px;
+  flex: none;
+  padding: 5px 12px;
+  background: light-dark(#ded6c6, #162033);
+  font-size: 13px;
+}
+.relic-card-owner.is-unequipped {
+  color: var(--muted);
+}
+@container (width < 1280px) {
+  .relic-card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (width < 1000px) {
+  .relic-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (width < 760px) {
+  .relic-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (width < 520px) {
+  .relic-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.relic-card-owner > .game-icon {
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 50%;
+}
+.relic-card-open {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+.relic-card-open:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.relic-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 3px;
+}
+.relic-bag h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 12px;
+  font-size: 14px;
+}
+.relic-bag h2::after {
+  content: '';
+  flex: 1;
+  block-size: 1px;
+  background: var(--line);
+}
+.relic-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 94px);
+  gap: 18px;
+  padding-block-start: 6px;
+}
+.relic-tile-lock {
+  position: absolute;
+  inset-inline-start: 4cqw;
+  inset-block-start: 4cqw;
+  inline-size: 17cqw;
+  block-size: 17cqw;
+  padding: 3cqw;
+  border-radius: 3.5cqw;
+  color: #ff8f6b;
+  background: #3b4255e6;
+}
+.relic-table,
+.relic-sets-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-inline-size: 980px;
+}
+.relic-table td,
+.relic-table th,
+.relic-sets-table td,
+.relic-sets-table th {
+  padding: 9px 12px;
+  border-block-end: 1px solid var(--line);
+  font-size: 14px;
+}
+.relic-table th,
+.relic-sets-table th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--sunken);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.relic-table th > button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+}
+.relic-table tbody tr {
+  cursor: pointer;
+}
+.relic-table tbody tr:hover td {
+  background: var(--sunken);
+}
+.relic-table .relic-column-set {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-inline-size: 230px;
+  background: var(--surface);
+}
+.relic-table th.relic-column-set {
+  z-index: 3;
+  background: var(--sunken);
+}
+.relic-table-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+}
+.relic-table-identity .game-icon,
+.relic-set-pick .game-icon {
+  inline-size: 36px;
+  block-size: 36px;
+  flex: none;
+}
+.relic-table-identity strong {
+  display: block;
+  font-size: 14px;
+}
+.relic-table-identity small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.relic-table-substat {
+  display: block;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.relic-numeric {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.relic-sets-table {
+  min-inline-size: 760px;
+}
+.relic-set-pick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  background: transparent;
+  text-align: start;
+}
+.relic-set-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  inline-size: 100%;
+  padding: 4px;
+  background: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.relic-set-slot:hover {
+  background: var(--accent-soft);
+  border-radius: 6px;
+}
+.relic-set-slot small {
+  color: var(--muted);
+}
+.relic-filter-sheet {
+  inline-size: min(440px, 100vw);
+  max-inline-size: none;
+  gap: 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.relic-sheet-header {
+  flex: none;
+  padding: 22px 52px 18px 20px;
+  border-block-end: 1px solid var(--line);
+}
+.relic-sheet-header h2 {
+  font-size: 18px;
+  margin-block-end: 5px;
+}
+.relic-sheet-header p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.relic-sheet-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+.relic-sheet-body fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.relic-sheet-body legend,
+.relic-sheet-body label {
+  font-size: 14px;
+}
+.relic-sheet-body legend {
+  margin-block-end: 8px;
+  font-weight: 500;
+}
+.relic-sheet-body fieldset > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  inline-size: 50%;
+  min-block-size: 34px;
+  margin: 0;
+  padding-inline-end: 7px;
+}
+.relic-sheet-body .relic-substat-filters > p {
+  margin-block-end: 8px;
+  font-size: 12px;
+}
+.relic-sheet-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.relic-sheet-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px;
+  border-block-start: 1px solid var(--line);
+  background: var(--surface);
+}
+.relic-detail-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  inline-size: min(864px, calc(100% - 32px));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 12px;
+}
+.relic-detail-overlay {
+  background: #0f172a99;
+  backdrop-filter: blur(4px);
+}
+.relic-detail-header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  padding: 10px 16px 10px 20px;
+  border-block-end: 1px solid var(--line);
+}
+.relic-detail-header h1 {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 18px;
+}
+.relic-detail-header > span {
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.relic-detail-body {
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+.relic-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.relic-detail-layout .relic-card-heading > strong {
+  font-size: 18px;
+}
+.relic-detail-layout .relic-card-main {
+  font-size: 16px;
+}
+.relic-detail-layout .relic-card-main > b {
+  font-size: 24px;
+}
+.relic-detail-layout .relic-card-substats > div,
+.relic-detail-layout .relic-card-set {
+  font-size: 16px;
+}
+.relic-detail-layout .relic-card-substats .roll-bars i {
+  width: 6px;
+}
+.relic-detail-layout .relic-card-owner {
+  font-size: 15px;
+}
+.relic-detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.relic-detail-metrics > div {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.relic-detail-metrics dt {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.relic-detail-metrics dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.relic-detail-metrics > div:first-child dd {
+  color: var(--muted);
+}
+.relic-detail-metrics > div:nth-child(2) dd {
+  color: light-dark(#0087a4, #67e8f9);
+}
+.relic-detail-metrics small {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.relic-roll-details {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.relic-roll-details li {
+  padding: 12px 14px;
+}
+.relic-roll-details li + li {
+  border-block-start: 1px solid var(--line);
+}
+.relic-roll-details li > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+.relic-roll-details strong {
+  flex: 1;
+  font-weight: 400;
+}
+.relic-roll-details b {
+  font-variant-numeric: tabular-nums;
+}
+.relic-roll-details p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.relic-detail-numbers .roll-bars {
+  height: 24px;
+  gap: 4px;
+}
+.relic-detail-numbers .roll-bars i {
+  width: 8px;
+  border-radius: 2px;
+}
+.relic-roll-details [data-quality='1'] {
+  color: var(--muted);
+}
+.relic-roll-details [data-quality='2'] {
+  color: light-dark(#2563eb, #93c5fd);
+}
+.relic-roll-details [data-quality='3'] {
+  color: light-dark(#9333ea, #d8b4fe);
+}
+.relic-roll-details [data-quality='4'] {
+  color: light-dark(#b45309, #fbbf24);
+}
+@media (max-width: 700px) {
+  .relic-toolbar {
+    padding: 12px;
+  }
+  .relic-search {
+    flex-basis: 100%;
+  }
+  .relic-toolbar-top > .ui-select {
+    flex: 1 1 100px;
+    inline-size: auto;
+  }
+  .relic-filter-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block-end: 6px;
+  }
+  .relic-filter-chips > div {
+    flex-wrap: nowrap;
+    flex: none;
+  }
+  .relic-presets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .relic-presets > button {
+    flex: none;
+  }
+  .relic-tile-grid {
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+    gap: 12px;
+  }
+  .relic-result-count {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 760px) {
+  .relic-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .relic-detail-layout > .relic-card {
+    inline-size: min(100%, 400px);
+    justify-self: center;
+  }
+  .relic-detail-body {
+    padding: 14px;
+  }
+  .relic-detail-header {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 480px) {
+  .relic-detail-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -556,17 +556,6 @@ main {
   padding: var(--content-padding-block) max(32px, (100% - 1616px) / 2);
   outline: 0;
 }
-main > search {
-  position: sticky;
-  /* 抵消滚动容器的顶部内边距，使筛选区贴合顶栏下沿。 */
-  top: calc(-1 * var(--content-padding-block));
-  z-index: 10;
-  max-block-size: 50%;
-  overflow: auto;
-}
-main > search.is-stuck {
-  border-radius: 0;
-}
 .page-heading {
   display: flex;
   align-items: center;
@@ -976,13 +965,6 @@ td {
   letter-spacing: 2px;
   color: #d97706;
 }
-.inventory-filters {
-  display: flex;
-  align-items: end;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 18px 20px;
-}
 .search-field {
   display: flex;
   align-items: center;
@@ -998,19 +980,6 @@ td {
 }
 .search-field input {
   padding-left: 38px;
-}
-.filter-field {
-  margin: 0;
-  min-width: 100px;
-}
-.filter-field .ui-select,
-.filter-field input {
-  display: block;
-  margin-top: 5px;
-}
-.filter-field.short {
-  width: 80px;
-  min-width: 80px;
 }
 .list-summary {
   display: flex;
@@ -2428,13 +2397,6 @@ dialog::backdrop {
   }
   .build-artifact-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .inventory-filters {
-    gap: 10px;
-    padding: 14px;
-  }
-  .filter-field {
-    flex: 1;
   }
   .search-field {
     min-width: 100%;

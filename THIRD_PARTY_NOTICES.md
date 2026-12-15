@@ -20,6 +20,8 @@ The character roster and detail UI in `src/pages/CharactersPage.vue`, `src/compo
 
 The character dialog, `splash-layout.ts`, `use-detail-tip.ts`, `piece-scores.ts`, `src/data/game.ts` and `src/characters.css` adapt the tracker's `ShareCard.vue`, `share-card.ts`, `share-card-model.ts`, `ElementDisc.vue`, `CardRollBars.vue`, `detail-tip.ts`, `DetailTipPanel.vue`, `crit-tiers.ts`, `item-art.ts` and `piece-name.ts`. The local version scales artwork responsively, retains the hover / pin interaction, and delegates popover positioning to reka-ui. `src/data/artifact-rolls.ts` adapts `apps/tracker/src/utils/artifact-rolls.ts` to infer rolls from displayed substat totals using `@gdt/game-data` tiers. Full wish artwork for selected characters follows the upstream gi-cdn mapping and Genshin Impact Wiki artwork attribution in `share-card.ts`.
 
+The artifact inventory in `src/pages/ArtifactsPage.vue`, `src/data/artifacts.ts`, `src/components/artifacts/` and `src/artifacts.css` adapts Teyvat.me Tracker's `ArtifactsView`, `ArtifactToolbar`, `ArtifactCard`, `ArtifactTile`, `ArtifactTable`, `ArtifactDetail`, `ArtifactSetsTable`, set pickers, `card-style.ts`, and artifact filtering / ranking. Local changes use normalized local instances, multi-select set and wearer popovers, a shadcn-vue Sheet for advanced filters without external filter pills, equal-height responsive cards, and the existing game-data / roll inference adapters. Account APIs, sharing, image exports, catalog-based freshness, and unsupported potential / special-mark filters are omitted.
+
 MIT License
 
 Copyright (c) 2026 tawan475
@@ -46,7 +48,7 @@ SOFTWARE.
 
 Source: https://github.com/unovue/shadcn-vue
 
-`src/components/ui/button/`, `src/components/ui/separator/`, `src/components/ui/table/`, `src/components/ui/select/`, `src/components/ui/slider/`, `src/components/ui/dialog/` and `src/components/ui/popover/` were generated with shadcn-vue 2.9.0 from the New York registry; only the components currently used are retained. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters. Select uses the existing Lucide dependency and allows its portal to stay inside native dialogs and popovers. Slider forwards accessible labels to its thumbs and exposes a slot for step markers. Dialog uses the existing Lucide dependency and accepts an overlay class. Character details customize Popover's preview semantics, focus and dismissal behavior.
+`src/components/ui/button/`, `src/components/ui/separator/`, `src/components/ui/table/`, `src/components/ui/select/`, `src/components/ui/slider/`, `src/components/ui/dialog/`, `src/components/ui/popover/` and `src/components/ui/sheet/` were generated with shadcn-vue 2.9.0 from the New York registry; only the components currently used are retained. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters. Select uses the existing Lucide dependency and allows its portal to stay inside native dialogs and popovers. Slider forwards accessible labels to its thumbs and exposes a slot for step markers. Dialog uses the existing Lucide dependency and accepts an overlay class. Character details customize Popover's preview semantics, focus and dismissal behavior. Sheet uses the existing Lucide dependency and accepts a localized close label.
 
 MIT License
 

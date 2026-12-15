@@ -3,7 +3,7 @@ import { createPinia } from 'pinia'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
 import OverviewPage from './pages/OverviewPage.vue'
-import InventoryPage from './pages/InventoryPage.vue'
+import ArtifactsPage from './pages/ArtifactsPage.vue'
 import WeaponsPage from './pages/WeaponsPage.vue'
 import CharactersPage from './pages/CharactersPage.vue'
 import OptimizerPage from './pages/OptimizerPage.vue'
@@ -13,6 +13,7 @@ import './tailwind.css'
 import './style.css'
 import './characters.css'
 import './weapons.css'
+import './artifacts.css'
 
 const routes = [
   { path: '/', component: OverviewPage, meta: { title: '总览' } },
@@ -21,8 +22,7 @@ const routes = [
   { path: '/weapons', component: WeaponsPage, meta: { title: '武器' } },
   {
     path: '/artifacts',
-    component: InventoryPage,
-    props: { kind: 'artifacts' },
+    component: ArtifactsPage,
     meta: { title: '圣遗物' },
   },
   { path: '/snapshots', component: SnapshotsPage, meta: { title: '快照管理' } },
