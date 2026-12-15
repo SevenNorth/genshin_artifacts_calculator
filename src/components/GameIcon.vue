@@ -6,11 +6,12 @@ const props = defineProps<{
   kind: 'character' | 'weapon' | 'artifact'
   itemKey: string
   slot?: Slot
+  ascension?: number
   rarity?: number
   label?: string
 }>()
 const failed = ref(false)
-const src = computed(() => icon(props.kind, props.itemKey, props.slot))
+const src = computed(() => icon(props.kind, props.itemKey, props.slot, props.ascension))
 watch(src, () => {
   failed.value = false
 })

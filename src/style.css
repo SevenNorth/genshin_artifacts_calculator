@@ -1108,38 +1108,6 @@ td {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.weapon-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 16px;
-}
-.weapon-card {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 17px;
-}
-.weapon-card > div {
-  flex: 1;
-  min-width: 0;
-}
-.weapon-card h2 {
-  font-size: 0.92rem;
-  overflow-wrap: anywhere;
-}
-.weapon-card .pill {
-  margin-top: 5px;
-  font-size: 0.68rem;
-}
-.weapon-card .muted {
-  font-size: 0.75rem;
-}
-.weapon-card > button {
-  font-size: 0.72rem;
-  padding: 7px 9px;
-  white-space: normal;
-  width: 65px;
-}
 .artifact-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));

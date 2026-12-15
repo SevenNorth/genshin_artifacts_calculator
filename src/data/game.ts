@@ -32,6 +32,19 @@ export function pieceName(piece: Artifact) {
   )
 }
 const quality = ['', 'WHITE', 'GREEN', 'BLUE', 'PURPLE', 'ORANGE']
+const cellGradients: Record<number, string> = {
+  5: 'linear-gradient(150deg, #8a5a34 0%, #c98a46 100%)',
+  4: 'linear-gradient(150deg, #5a4b84 0%, #9b74c9 100%)',
+  3: 'linear-gradient(150deg, #3f5a7e 0%, #5c8ec2 100%)',
+  2: 'linear-gradient(150deg, #3f6150 0%, #5f9474 100%)',
+  1: 'linear-gradient(150deg, #545a66 0%, #828999 100%)',
+}
+export function itemCellBackground(rarity: number | null, small = false) {
+  if (rarity === null || !cellGradients[rarity]) return {}
+  return {
+    background: `url('${GI_CDN_HOST}UI_QualityBg_${rarity}${small ? 's' : ''}.webp?v=2') 0 0 / 100% 100% no-repeat, ${cellGradients[rarity]}`,
+  }
+}
 export function itemBackground(rarity: number) {
   return {
     '--quality-art': `url('${GI_CDN_HOST}UI_QUALITY_${quality[rarity]}.webp')`,
@@ -58,14 +71,19 @@ export function shortStat(key: string) {
     gameName('stats', key).replace('元素伤害加成', '伤').replace('物理伤害加成', '物伤')
   )
 }
-export function icon(kind: 'character' | 'weapon' | 'artifact', key: string, slot?: Slot): string {
+export function icon(
+  kind: 'character' | 'weapon' | 'artifact',
+  key: string,
+  slot?: Slot,
+  ascension = 0,
+): string {
   const name =
     kind === 'character'
       ? key.startsWith('Traveler')
         ? travelerIcon('F')
         : characterImages(key)?.icon
       : kind === 'weapon'
-        ? weaponImages(key)?.[0]
+        ? weaponImages(key)?.[ascension >= 2 ? 1 : 0]
         : artifactImage(key, slot ?? 'flower')
   return imageUrlOf(name, coverage)
 }
