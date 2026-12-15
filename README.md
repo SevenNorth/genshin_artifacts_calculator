@@ -15,6 +15,16 @@ npm run dev
 
 不在项目中指定 `engines`。已经在本机 Node 22.18.0 / npm 11.11.0 验证；Vite 本身需要 Node 20.19+ 或 22.12+。上游 `@gdt/game-data` 声明 Node >=24.12，因此 Node 22 安装时可能有 EBADENGINE 警告，这是上游元数据的提示。本项目实际运行在浏览器中。
 
+## UI 组件
+
+项目使用 Tailwind CSS 4 和 shadcn-vue。配置见 [components.json](components.json)，组件源码放在 `src/components/ui/`。从项目根目录按需添加组件，例如添加 Tooltip：
+
+```sh
+npx shadcn-vue@2.9.0 add tooltip
+```
+
+在 Vue 中通过 `@/components/ui/button` 等路径导入组件。主题映射见 [tailwind.css](src/tailwind.css)，深色模式沿用 `data-theme="dark"`。为保留现有页面的基础样式，未启用 Tailwind Preflight。添加组件后请检查原生控件样式和明暗主题。
+
 ## 使用
 
 1. 点击右上角「导入数据」，选择 GOOD / Leyline JSON，或本工具导出的完整备份。不提供演示数据入口。

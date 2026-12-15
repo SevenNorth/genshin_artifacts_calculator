@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next'
 import ImportDialog from './components/ImportDialog.vue'
 import AppearanceButton from './components/AppearanceButton.vue'
+import { Button } from '@/components/ui/button'
 import { useWorkspace } from './stores/workspace'
 import { locale, t, type MessageKey } from './i18n'
 const store = useWorkspace()
@@ -154,9 +155,13 @@ function toggleSidebar() {
             @click="toggleTheme"
           >
             <Moon v-if="store.data.theme === 'light'" :size="18" /><Sun v-else :size="18" /></button
-          ><button type="button" class="primary import-button" @click="importDialog?.open()">
-            <Upload :size="16" />{{ t('import') }}
-          </button>
+          ><Button
+            type="button"
+            class="import-button h-auto min-h-[40px] gap-[8px] rounded-[8px] py-[9px] font-semibold shadow-sm hover:bg-indigo-700 has-[>svg]:px-[16px]"
+            @click="importDialog?.open()"
+          >
+            <Upload class="size-[16px]" />{{ t('import') }}
+          </Button>
         </div>
       </header>
       <main id="main-content" ref="mainTitle" tabindex="-1">

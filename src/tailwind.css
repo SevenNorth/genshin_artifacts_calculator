@@ -1,0 +1,39 @@
+/* 保留现有页面的基础样式，只加载主题和工具类。 */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('./');
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@layer base {
+  [data-slot] {
+    border: 0 solid var(--line);
+  }
+  button[data-slot] {
+    background-color: transparent;
+    padding: 0;
+  }
+}
+
+@theme inline {
+  --color-background: var(--base);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: #4f46e5;
+  --color-primary-foreground: #fff;
+  --color-secondary: var(--sunken);
+  --color-secondary-foreground: var(--secondary);
+  --color-muted: var(--sunken);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent);
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #fff;
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--accent);
+}

@@ -75,13 +75,6 @@
   border-color: var(--accent);
   color: var(--accent);
 }
-.roster-chip-divider {
-  flex-shrink: 0;
-  align-self: stretch;
-  inline-size: 1px;
-  background: var(--line);
-  margin-block: 5px;
-}
 .roster-manekins {
   cursor: pointer;
   font-size: inherit;

@@ -31,6 +31,7 @@ import CharacterTable from '../components/characters/CharacterTable.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 import UiStickyFilters from '../components/ui/UiStickyFilters.vue'
+import { Separator } from '@/components/ui/separator'
 import { loadCharacterGrowth } from '../data/character-growth'
 
 defineEmits<{ import: [] }>()
@@ -220,7 +221,7 @@ async function optimize(c: CharacterView) {
             gameName('elements', e.toLowerCase())
           }}<span>{{ elementCounts.get(e) }}</span>
         </button>
-        <span class="roster-chip-divider" aria-hidden="true"></span>
+        <Separator orientation="vertical" class="data-[orientation=vertical]:h-[30px]" />
         <button
           v-for="r in [5, 4]"
           :key="r"
@@ -232,7 +233,7 @@ async function optimize(c: CharacterView) {
           <span :class="r === 5 ? 'five-star-text' : 'four-star-text'">{{ r }}★</span
           ><span>{{ rarityCounts.get(r) }}</span>
         </button>
-        <span class="roster-chip-divider" aria-hidden="true"></span>
+        <Separator orientation="vertical" class="data-[orientation=vertical]:h-[30px]" />
         <label class="roster-chip roster-manekins">
           <input v-model="filters.showManekins" type="checkbox" />
           {{ t('showManekins') }}

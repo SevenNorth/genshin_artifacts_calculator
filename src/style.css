@@ -77,10 +77,13 @@ a {
   color: inherit;
   text-decoration: none;
 }
-button,
+button:where(:not([data-slot])),
 input,
 select {
   font: inherit;
+}
+button[data-slot] {
+  font-family: inherit;
 }
 button,
 a,
@@ -96,7 +99,7 @@ button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
-button {
+button:where(:not([data-slot])) {
   border: 0;
 }
 svg {

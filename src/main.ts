@@ -8,6 +8,7 @@ import CharactersPage from './pages/CharactersPage.vue'
 import OptimizerPage from './pages/OptimizerPage.vue'
 import SnapshotsPage from './pages/SnapshotsPage.vue'
 import SavedPage from './pages/SavedPage.vue'
+import './tailwind.css'
 import './style.css'
 import './characters.css'
 
