@@ -44,7 +44,7 @@ SOFTWARE.
 
 Source: https://github.com/unovue/shadcn-vue
 
-`src/components/ui/button/` and `src/components/ui/separator/` were generated with shadcn-vue 2.9.0 from the New York registry. The app supplies its own theme and base styles.
+`src/components/ui/button/`, `src/components/ui/separator/` and `src/components/ui/table/` were generated with shadcn-vue 2.9.0 from the New York registry. The app supplies its own theme and base styles. The table delegates scrolling to the page so the character list can pin its header below the filters.
 
 MIT License
 

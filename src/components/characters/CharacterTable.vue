@@ -1,5 +1,20 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
+import {
+  functionalUpdate,
+  getCoreRowModel,
+  useVueTable,
+  type ColumnDef,
+  type SortingState,
+} from '@tanstack/vue-table'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { ArrowDown, Calculator, Heart } from 'lucide-vue-next'
 import { hasCharacterStats } from '@gdt/game-data/stats'
 import { characterGrowth } from '../../data/character-growth'
@@ -14,78 +29,11 @@ import { locale, t } from '../../i18n'
 import GameIcon from '../GameIcon.vue'
 import TalentChips from './TalentChips.vue'
 
-const props = defineProps<{ characters: CharacterView[]; friendship: boolean; page: number }>()
+const props = defineProps<{ characters: CharacterView[]; friendship: boolean }>()
 defineEmits<{ open: [key: string]; optimize: [character: CharacterView] }>()
 const sort = defineModel<CharacterSort>('sort', { required: true })
 const ascending = defineModel<boolean>('ascending', { required: true })
-const container = ref<HTMLDivElement>()
-let stopTracking: () => void
 
-onMounted(() => {
-  const box = container.value!
-  const main = box.closest('main')!
-  const filters = main.querySelector('search')!
-  const table = box.querySelector('table')!
-  const head = table.tHead!
-
-  // 横向滚动容器会改变 sticky 的参照物，只有表格放不下时才手动移动表头。
-  function moveHead() {
-    const bounds = table.getBoundingClientRect()
-    const offset = filters.getBoundingClientRect().bottom - bounds.top
-    const shift = Math.max(0, Math.min(offset, bounds.height - head.offsetHeight))
-    head.style.transform = `translateY(${shift}px)`
-  }
-
-  function updateLayout() {
-    const scrollsHorizontally = table.offsetWidth > box.clientWidth
-    box.classList.toggle('scrolls-x', scrollsHorizontally)
-    head.style.setProperty('--filter-height', `${filters.getBoundingClientRect().height}px`)
-    if (scrollsHorizontally) {
-      main.addEventListener('scroll', moveHead, { passive: true })
-      moveHead()
-    } else {
-      main.removeEventListener('scroll', moveHead)
-      head.style.transform = ''
-    }
-  }
-
-  const observer = new ResizeObserver(updateLayout)
-  observer.observe(filters)
-  observer.observe(box)
-  observer.observe(table)
-  const stopReset = watch([() => props.page, sort, ascending], () => main.scrollTo(0, 0))
-  stopTracking = () => {
-    stopReset()
-    observer.disconnect()
-    main.removeEventListener('scroll', moveHead)
-  }
-})
-onBeforeUnmount(() => stopTracking())
-
-const columns = computed(
-  () =>
-    [
-      { key: 'name', label: t('name'), sortable: true },
-      { key: 'level', label: t('level'), sortable: true, numeric: true },
-      { key: 'exp', label: t('exp'), numeric: true },
-      {
-        key: 'constellation',
-        label: locale.value === 'en' ? 'C' : t('constellation'),
-        sortable: true,
-        numeric: true,
-      },
-      { key: 'friendship', label: t('friendship'), sortable: true },
-      { key: 'talents', label: t('talents'), sortable: true },
-      { key: 'weapon', label: t('weaponType') },
-      { key: 'sets', label: t('setColumn') },
-      { key: 'crit', label: t('crit'), numeric: true, title: t('critHint') },
-      { key: 'cv', label: 'CV', sortable: true, numeric: true, title: t('cvHint') },
-    ] as const,
-)
-function sortBy(key: CharacterSort) {
-  ascending.value = sort.value === key ? !ascending.value : key === 'name'
-  sort.value = key
-}
 const compact = computed(
   () => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 }),
 )
@@ -116,54 +64,118 @@ const rows = computed(() =>
     tier: [180, 200, 220, 240, 260, 300].filter((bound) => c.cv >= bound).length,
   })),
 )
+type CharacterRow = (typeof rows.value)[number]
+const sortable = [
+  'name',
+  'level',
+  'constellation',
+  'friendship',
+  'talents',
+  'cv',
+] as const satisfies readonly CharacterSort[]
+const columns = computed<ColumnDef<CharacterRow>[]>(() => [
+  { id: 'name', header: t('name'), accessorFn: (row) => row.c.name, sortDescFirst: false },
+  { id: 'level', header: t('level'), accessorFn: (row) => row.c.level },
+  { id: 'exp', header: t('exp') },
+  {
+    id: 'constellation',
+    header: locale.value === 'en' ? 'C' : t('constellation'),
+    accessorFn: (row) => row.c.constellation,
+  },
+  { id: 'friendship', header: t('friendship'), accessorFn: (row) => row.c.friendship },
+  { id: 'talents', header: t('talents'), accessorFn: (row) => row.c.talent },
+  { id: 'weapon', header: t('weaponType') },
+  { id: 'sets', header: t('setColumn') },
+  { id: 'crit', header: t('crit') },
+  { id: 'cv', header: 'CV', accessorFn: (row) => row.c.cv },
+  { id: 'action', header: t('optimize') },
+])
+const sorting = computed<SortingState>(() =>
+  sortable.some((key) => key === sort.value) ? [{ id: sort.value, desc: !ascending.value }] : [],
+)
+
+// 页面先对全部角色排序、分页，表格只展示当前页，与卡片视图共用同一份状态。
+const table = useVueTable({
+  data: rows,
+  get columns() {
+    return columns.value
+  },
+  getRowId: (row) => row.c.key,
+  getCoreRowModel: getCoreRowModel(),
+  manualSorting: true,
+  manualPagination: true,
+  enableMultiSort: false,
+  enableSortingRemoval: false,
+  sortDescFirst: true,
+  state: {
+    get sorting() {
+      return sorting.value
+    },
+    get columnVisibility() {
+      return { friendship: props.friendship }
+    },
+  },
+  onSortingChange(update) {
+    const next = functionalUpdate(update, sorting.value)[0]
+    const key = sortable.find((key) => key === next?.id)
+    if (!next || !key) return
+    ascending.value = !next.desc
+    sort.value = key
+  },
+})
 </script>
 <template>
-  <div
-    ref="container"
-    class="panel roster-table-wrap"
-    role="region"
-    tabindex="0"
-    aria-labelledby="roster-caption"
-  >
-    <table>
-      <caption id="roster-caption" class="visually-hidden">
-        {{
-          t('characters')
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <template v-for="col in columns" :key="col.key">
-            <th
-              v-if="col.key !== 'friendship' || friendship"
-              scope="col"
-              :class="[col.key, { numeric: 'numeric' in col }]"
-              :title="'title' in col ? col.title : undefined"
-              :aria-sort="sort === col.key ? (ascending ? 'ascending' : 'descending') : undefined"
-            >
-              <button
-                v-if="'sortable' in col"
-                type="button"
-                :aria-description="t('sortable')"
-                @click="sortBy(col.key)"
-              >
-                {{ col.label }}<ArrowDown :size="13" aria-hidden="true" />
-              </button>
-              <template v-else>{{ col.label }}</template>
-            </th>
-          </template>
-          <th scope="col" class="action">
-            <span class="visually-hidden">{{ t('optimize') }}</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="{ c, level, friendship: bond, sets, tier } in rows"
-          :key="c.key"
-          @click="$emit('open', c.key)"
+  <Table>
+    <caption id="roster-caption" class="visually-hidden">
+      {{
+        t('characters')
+      }}
+    </caption>
+    <TableHeader>
+      <TableRow v-for="group in table.getHeaderGroups()" :key="group.id">
+        <TableHead
+          v-for="{ id, column } in group.headers"
+          :key="id"
+          scope="col"
+          :class="[column.id, { numeric: ['level', 'exp', 'crit', 'cv'].includes(column.id) }]"
+          :title="
+            column.id === 'crit' ? t('critHint') : column.id === 'cv' ? t('cvHint') : undefined
+          "
+          :aria-sort="
+            column.getIsSorted()
+              ? column.getIsSorted() === 'asc'
+                ? 'ascending'
+                : 'descending'
+              : undefined
+          "
         >
-          <th scope="row">
+          <button
+            v-if="column.getCanSort()"
+            type="button"
+            :aria-description="t('sortable')"
+            @click="column.toggleSorting()"
+          >
+            {{ column.columnDef.header }}<ArrowDown :size="13" aria-hidden="true" />
+          </button>
+          <span v-else-if="column.id === 'action'" class="visually-hidden">{{
+            column.columnDef.header
+          }}</span>
+          <template v-else>{{ column.columnDef.header }}</template>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow
+        v-for="{
+          id,
+          original: { c, level, friendship: bond, sets, tier },
+          getVisibleCells,
+        } in table.getRowModel().rows"
+        :key="id"
+        @click="$emit('open', c.key)"
+      >
+        <template v-for="cell in getVisibleCells()" :key="cell.id">
+          <TableHead v-if="cell.column.id === 'name'" scope="row">
             <button
               type="button"
               class="identity"
@@ -187,15 +199,22 @@ const rows = computed(() =>
               />
               <span class="truncate">{{ c.name }}</span>
             </button>
-          </th>
-          <td class="numeric" :title="level?.title">
+          </TableHead>
+          <TableCell v-else-if="cell.column.id === 'level'" class="numeric" :title="level?.title">
             <span :class="{ low: c.level < 90 }">{{ c.level }}</span
             ><span class="muted">/{{ maxLevel(c.ascension) }}</span>
             <span v-if="level" class="bar"><span :style="{ width: `${level.percent}%` }" /></span>
-          </td>
-          <td class="numeric muted" :title="level?.title">{{ level?.text ?? '—' }}</td>
-          <td class="constellation">{{ c.constellation }}</td>
-          <td v-if="friendship" :title="bond?.title">
+          </TableCell>
+          <TableCell
+            v-else-if="cell.column.id === 'exp'"
+            class="numeric muted"
+            :title="level?.title"
+            >{{ level?.text ?? '—' }}</TableCell
+          >
+          <TableCell v-else-if="cell.column.id === 'constellation'" class="constellation">{{
+            c.constellation
+          }}</TableCell>
+          <TableCell v-else-if="cell.column.id === 'friendship'" :title="bond?.title">
             <span v-if="c.friendship !== null" class="inline"
               ><Heart :size="14" fill="currentColor" aria-hidden="true" />{{ c.friendship
               }}<small class="muted truncate">{{ bond?.text }}</small></span
@@ -203,9 +222,11 @@ const rows = computed(() =>
             <span v-if="bond" class="bar pink"
               ><span :style="{ width: `${bond.percent}%` }"
             /></span>
-          </td>
-          <td><TalentChips :talent="c.talent" /></td>
-          <td>
+          </TableCell>
+          <TableCell v-else-if="cell.column.id === 'talents'"
+            ><TalentChips :talent="c.talent"
+          /></TableCell>
+          <TableCell v-else-if="cell.column.id === 'weapon'">
             <span v-if="c.weapon" class="inline" :title="gameName('weapons', c.weapon.key)">
               <GameIcon
                 kind="weapon"
@@ -218,8 +239,8 @@ const rows = computed(() =>
                 ><span class="muted">/{{ maxLevel(c.weapon.ascension) }}</span></span
               > </span
             ><span v-else class="muted">—</span>
-          </td>
-          <td class="sets">
+          </TableCell>
+          <TableCell v-else-if="cell.column.id === 'sets'" class="sets">
             <span v-if="sets.length" class="inline"
               ><span
                 v-for="set in sets"
@@ -234,14 +255,14 @@ const rows = computed(() =>
                 />{{ set.count }}</span
               ></span
             ><span v-else class="muted">—</span>
-          </td>
-          <td class="numeric double-crit">
+          </TableCell>
+          <TableCell v-else-if="cell.column.id === 'crit'" class="numeric double-crit">
             {{ c.artifacts.length ? `${c.critRate ?? '—'} / ${c.critDmg ?? '—'}` : '—' }}
-          </td>
-          <td class="numeric muted" :data-tier="tier">
+          </TableCell>
+          <TableCell v-else-if="cell.column.id === 'cv'" class="numeric muted" :data-tier="tier">
             {{ c.artifacts.length ? c.cv.toFixed(1) : '—' }}
-          </td>
-          <td @click.stop>
+          </TableCell>
+          <TableCell v-else-if="cell.column.id === 'action'" @click.stop>
             <button
               type="button"
               class="icon-button"
@@ -252,27 +273,13 @@ const rows = computed(() =>
             >
               <Calculator :size="17" aria-hidden="true" />
             </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+          </TableCell>
+        </template>
+      </TableRow>
+    </TableBody>
+  </Table>
 </template>
 <style scoped>
-.roster-table-wrap {
-  overflow: clip;
-  container-type: inline-size;
-  padding: 0;
-}
-.scrolls-x {
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-}
-.scrolls-x thead {
-  position: relative;
-  inset-block-start: auto;
-}
 table {
   inline-size: 100%;
   min-inline-size: 1160px;
@@ -297,11 +304,12 @@ td {
 }
 thead {
   position: sticky;
-  inset-block-start: calc(var(--filter-height, 0px) - var(--content-padding-block));
+  inset-block-start: 0;
   z-index: 2;
   color: var(--secondary);
 }
 thead th {
+  color: inherit;
   background: var(--base);
   font-size: 18px;
   font-weight: 600;
@@ -314,6 +322,7 @@ th:first-child {
   padding-inline-start: 16px;
 }
 tbody th {
+  color: inherit;
   background: var(--surface);
 }
 tbody tr {

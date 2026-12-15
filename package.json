@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@gdt/game-data": "github:tawan475/teyvat.me-game-data#v7.2.11",
+    "@tanstack/vue-table": "^8.21.3",
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",

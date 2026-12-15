@@ -30,7 +30,6 @@ import CharacterModal from '../components/characters/CharacterModal.vue'
 import CharacterTable from '../components/characters/CharacterTable.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
-import UiStickyFilters from '../components/ui/UiStickyFilters.vue'
 import { Separator } from '@/components/ui/separator'
 import { loadCharacterGrowth } from '../data/character-growth'
 
@@ -43,6 +42,14 @@ const filters = ref(emptyFilters()),
   view = ref<'grid' | 'list'>('grid'),
   page = ref(1)
 const selectedKey = ref('')
+const results = ref<HTMLDivElement>()
+watch(
+  [page, sort, ascending, view, filters, () => store.data.activeId],
+  () => {
+    if (results.value) results.value.scrollTop = 0
+  },
+  { deep: true, flush: 'post' },
+)
 const growthError = ref(false)
 async function loadGrowth() {
   growthError.value = false
@@ -153,12 +160,12 @@ async function optimize(c: CharacterView) {
       </button></UiEmpty
     >
   </section>
-  <template v-else>
+  <div v-else class="roster-page">
     <p v-if="growthError" class="banner warning" role="alert">
       {{ t('detailsError') }}
       <button type="button" class="text-button" @click="loadGrowth">{{ t('retry') }}</button>
     </p>
-    <UiStickyFilters class="panel roster-toolbar" :aria-label="t('characterFilters')">
+    <search class="panel roster-toolbar" :aria-label="t('characterFilters')">
       <div class="roster-toolbar-top">
         <div class="search-field roster-search">
           <Search :size="18" aria-hidden="true" /><label
@@ -257,30 +264,38 @@ async function optimize(c: CharacterView) {
           </button>
         </div>
       </div>
-    </UiStickyFilters>
-    <div v-if="view === 'grid'" class="roster-grid">
-      <CharacterCard
-        v-for="c in visible"
-        :key="c.key"
-        :character="c"
-        @open="selectedKey = c.key"
-        @optimize="optimize(c)"
+    </search>
+    <div
+      ref="results"
+      class="roster-results"
+      :class="{ panel: view === 'list' && visible.length }"
+      role="region"
+      tabindex="0"
+      :aria-label="t('characters')"
+    >
+      <div v-if="!characters.length" class="panel empty-state">
+        <Search :size="30" aria-hidden="true" />
+        <h2>{{ t('empty') }}</h2>
+        <p>{{ t('emptyHint') }}</p>
+      </div>
+      <div v-else-if="view === 'grid'" class="roster-grid">
+        <CharacterCard
+          v-for="c in visible"
+          :key="c.key"
+          :character="c"
+          @open="selectedKey = c.key"
+          @optimize="optimize(c)"
+        />
+      </div>
+      <CharacterTable
+        v-else
+        v-model:sort="sort"
+        v-model:ascending="ascending"
+        :characters="visible"
+        :friendship="sorts.includes('friendship')"
+        @open="selectedKey = $event"
+        @optimize="optimize"
       />
-    </div>
-    <CharacterTable
-      v-else-if="visible.length"
-      v-model:sort="sort"
-      v-model:ascending="ascending"
-      :characters="visible"
-      :page="page"
-      :friendship="sorts.includes('friendship')"
-      @open="selectedKey = $event"
-      @optimize="optimize"
-    />
-    <div v-if="!characters.length" class="panel empty-state">
-      <Search :size="30" aria-hidden="true" />
-      <h2>{{ t('empty') }}</h2>
-      <p>{{ t('emptyHint') }}</p>
     </div>
     <div v-if="pages > 1" class="pagination">
       <button
@@ -310,5 +325,5 @@ async function optimize(c: CharacterView) {
       @step="step"
       @optimize="optimize"
     />
-  </template>
+  </div>
 </template>

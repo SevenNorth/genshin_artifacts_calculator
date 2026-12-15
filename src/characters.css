@@ -1,5 +1,33 @@
 /* Adapted from Teyvat.me's roster and character showcase; see THIRD_PARTY_NOTICES.md. */
+main:has(> .roster-page) {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: 16px;
+  scrollbar-gutter: auto;
+}
+.roster-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-block-size: 0;
+}
+.roster-results {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  scrollbar-gutter: stable;
+}
+.roster-page > .pagination {
+  flex: none;
+  margin: 12px 0 0;
+}
 .roster-toolbar {
+  flex: none;
+  max-block-size: 50%;
+  overflow: auto;
   padding: 18px;
   margin-block-end: 18px;
 }
