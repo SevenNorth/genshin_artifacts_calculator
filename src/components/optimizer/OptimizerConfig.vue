@@ -1,15 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { Plus, X, Play, RotateCcw } from 'lucide-vue-next'
+import { Plus, X } from 'lucide-vue-next'
 import { validateConfigStep } from '../../domain/solver'
 import { METRICS, type Inventory, type SearchConfig } from '../../domain/types'
-import {
-  gameName,
-  mainOptions,
-  metricNames,
-  slotNames,
-  statName,
-} from '../../data/game'
+import { gameName, mainOptions, metricNames, slotNames, statName } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
 import OptimizerEquipment from './OptimizerEquipment.vue'
 
@@ -17,14 +11,14 @@ const props = defineProps<{
   config: SearchConfig
   inventory: Inventory
   running: boolean
+  steps: readonly string[]
 }>()
 const emit = defineEmits<{ run: []; reset: [] }>()
-const step = ref(0)
+const step = defineModel<number>('step', { required: true })
 const error = ref('')
-const failedStep = ref<number>()
+const failedStep = defineModel<number | undefined>('failedStep')
 const editor = ref<HTMLElement>()
 const summaryOpen = ref(window.matchMedia('(min-width: 901px)').matches)
-const steps = ['角色与武器', '圣遗物条件', '属性目标', '库存范围', '搜索设置']
 const selectedCharacter = computed(() =>
   props.inventory.characters.find((c) => c.key === props.config.characterKey),
 )
@@ -76,7 +70,8 @@ async function next() {
   }
 }
 async function submit() {
-  for (let index = 0; index < steps.length; index++) {
+  if (props.running) return
+  for (let index = 0; index < props.steps.length; index++) {
     try {
       validateConfigStep(props.inventory, props.config, index)
     } catch (cause) {
@@ -102,23 +97,11 @@ function reset() {
   failedStep.value = undefined
   step.value = 0
 }
+defineExpose({ reset })
 </script>
 
 <template>
-  <form class="optimizer-config" novalidate @submit.prevent="submit">
-    <nav class="optimizer-steps" aria-label="配装配置步骤">
-      <button
-        v-for="(title, index) in steps"
-        :key="title"
-        type="button"
-        :aria-current="step === index ? 'step' : undefined"
-        :class="{ active: step === index, invalid: failedStep === index }"
-        @click="step = index"
-      >
-        {{ index + 1 }} {{ title }}
-      </button>
-      <button type="button" class="text-button" @click="reset"><RotateCcw :size="14" />重置</button>
-    </nav>
+  <form id="optimizer-config-form" class="optimizer-config" novalidate @submit.prevent="submit">
     <div class="optimizer-config-body">
       <div ref="editor" class="optimizer-editor panel">
         <p v-if="error" class="error-message" role="alert">{{ error }}</p>
@@ -381,11 +364,6 @@ function reset() {
             ><span>{{ summary }}</span>
           </button>
         </details>
-        <footer class="optimizer-summary-actions">
-          <button type="submit" class="primary" :disabled="running">
-            <Play :size="16" />{{ running ? '正在搜索' : '开始计算' }}
-          </button>
-        </footer>
       </aside>
     </div>
   </form>

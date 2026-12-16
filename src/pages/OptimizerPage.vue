@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
+import { Play, Square, RotateCcw } from 'lucide-vue-next'
 import { useWorkspace } from '../stores/workspace'
 import {
   defaultConfig,
@@ -19,6 +20,10 @@ import UiEmpty from '../components/ui/UiEmpty.vue'
 const store = useWorkspace()
 defineEmits<{ import: [] }>()
 const view = ref<'config' | 'results'>('config')
+const step = ref(0)
+const failedStep = ref<number>()
+const configEditor = ref<InstanceType<typeof OptimizerConfig>>()
+const steps = ['角色与武器', '圣遗物条件', '属性目标', '库存范围', '搜索设置']
 const config = computed(() => store.data.config)
 const report = ref<SearchReport | null>(null)
 const reportConfig = ref<SearchConfig>()
@@ -78,6 +83,8 @@ watch(
     cancelled.value = false
     error.value = ''
     view.value = 'config'
+    step.value = 0
+    failedStep.value = undefined
   },
 )
 onBeforeUnmount(() => {
@@ -185,20 +192,63 @@ async function save(build: BuildPreview) {
     >
   </section>
   <div v-else class="optimizer-workspace">
-    <nav class="optimizer-view-tabs" aria-label="配装视图">
-      <button type="button" :aria-pressed="view === 'config'" @click="view = 'config'">
-        配置条件</button
-      ><button type="button" :aria-pressed="view === 'results'" @click="view = 'results'">
-        计算结果<span v-if="report"> {{ report.results.length }}</span
-        ><span v-if="running"> · 搜索中</span></button
-      ><button v-if="running" type="button" class="secondary" @click="stop">停止搜索</button>
-    </nav>
+    <header class="optimizer-toolbar panel">
+      <nav class="optimizer-view-tabs" aria-label="配装视图">
+        <button type="button" :aria-pressed="view === 'config'" @click="view = 'config'">
+          配置条件</button
+        ><button type="button" :aria-pressed="view === 'results'" @click="view = 'results'">
+          计算结果<span v-if="report"> {{ report.results.length }}</span
+          ><span v-if="running"> · 搜索中</span>
+        </button>
+      </nav>
+      <span v-if="view === 'config'" class="optimizer-toolbar-divider" aria-hidden="true"></span>
+      <nav v-show="view === 'config'" class="optimizer-steps" aria-label="配装配置步骤">
+        <button
+          v-for="(title, index) in steps"
+          :key="title"
+          type="button"
+          :aria-current="step === index ? 'step' : undefined"
+          :class="{ active: step === index, invalid: failedStep === index }"
+          @click="step = index"
+        >
+          <span class="optimizer-step-number" aria-hidden="true">{{ index + 1 }}</span
+          >{{ ' ' + title }}
+        </button>
+      </nav>
+      <div class="optimizer-toolbar-actions">
+        <button
+          v-if="view === 'config'"
+          type="button"
+          class="text-button optimizer-reset"
+          :disabled="running"
+          @click="configEditor?.reset()"
+        >
+          <RotateCcw :size="14" />重置
+        </button>
+        <button v-if="running" type="button" class="secondary optimizer-stop" @click="stop">
+          <Square :size="14" />停止搜索
+        </button>
+        <button
+          v-else
+          type="submit"
+          form="optimizer-config-form"
+          class="primary"
+          @click="view = 'config'"
+        >
+          <Play :size="15" />{{ reportConfig ? '重新计算' : '开始计算' }}
+        </button>
+      </div>
+    </header>
     <p v-if="error && view === 'config'" class="error-message" role="alert">{{ error }}</p>
     <p v-if="cancelled && stale && view === 'config'" class="banner warning">
       条件已修改，搜索已停止。结果视图保留上次已找到的方案。
     </p>
     <OptimizerConfig
+      ref="configEditor"
       v-show="view === 'config'"
+      v-model:step="step"
+      v-model:failed-step="failedStep"
+      :steps="steps"
       :config="config"
       :inventory="store.active.inventory"
       :running="running"

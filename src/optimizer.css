@@ -21,24 +21,99 @@ main:has(> .optimizer-workspace) {
   gap: 10px;
   flex-wrap: wrap;
 }
+.optimizer-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .optimizer-view-tabs {
   flex-shrink: 0;
-  margin-bottom: 12px;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--sunken);
 }
-.optimizer-view-tabs > button,
-.optimizer-steps > button {
-  background: var(--surface);
-  border: 1px solid var(--line);
+.optimizer-toolbar .optimizer-view-tabs > button {
+  padding: 6px 10px;
+  border: 0;
   border-radius: 6px;
-  padding: 7px 12px;
-  color: var(--secondary);
-  font-size: 0.82rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
-.optimizer-view-tabs > button[aria-pressed='true'],
-.optimizer-steps > button.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+.optimizer-toolbar .optimizer-view-tabs > button[aria-pressed='true'] {
+  background: var(--surface);
   color: var(--accent);
+  box-shadow: 0 1px 3px #0f172a14;
+}
+.optimizer-toolbar-divider {
+  height: 24px;
+  width: 1px;
+  flex-shrink: 0;
+  background: var(--line);
+}
+.optimizer-toolbar .optimizer-steps {
+  flex: 1;
+  gap: 4px;
+  padding: 0;
+  min-width: 0;
+}
+.optimizer-toolbar .optimizer-steps > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.optimizer-toolbar .optimizer-steps > button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.optimizer-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 0.72rem;
+  flex-shrink: 0;
+}
+.optimizer-steps > button.active .optimizer-step-number {
+  background: var(--accent);
+  color: var(--surface);
+}
+.optimizer-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.optimizer-toolbar-actions .optimizer-reset {
+  color: var(--muted);
+}
+.optimizer-toolbar .optimizer-steps > button.invalid {
+  color: var(--warning);
+}
+.optimizer-toolbar .optimizer-steps > button.invalid .optimizer-step-number {
+  background: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  color: var(--warning);
 }
 .optimizer-config,
 .optimizer-result-view {
@@ -47,10 +122,6 @@ main:has(> .optimizer-workspace) {
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-}
-.optimizer-steps {
-  flex-shrink: 0;
-  padding-bottom: 12px;
 }
 .optimizer-steps .invalid,
 .optimizer-condition-summary .invalid {
@@ -111,16 +182,6 @@ main:has(> .optimizer-workspace) {
 .optimizer-condition-summary {
   min-height: 0;
   overflow-y: auto;
-}
-.optimizer-summary-actions {
-  flex-shrink: 0;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  margin-top: 10px;
-}
-.optimizer-summary-actions > button {
-  width: 100%;
-  justify-content: center;
 }
 .optimizer-config .optimizer-equipment-step {
   display: flex;
@@ -578,6 +639,16 @@ main:has(> .optimizer-workspace) {
   margin-right: auto;
 }
 @media (max-width: 1250px) {
+  .optimizer-toolbar .optimizer-steps {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 2px;
+  }
+  .optimizer-toolbar-divider {
+    display: none;
+  }
   .optimizer-result-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -628,13 +699,6 @@ main:has(> .optimizer-workspace) {
 @media (max-width: 560px) {
   .optimizer-editor {
     padding: 12px;
-  }
-  .optimizer-steps {
-    gap: 5px;
-  }
-  .optimizer-steps > button {
-    flex: 1 1 110px;
-    padding: 5px 8px;
   }
   .optimizer-result-artifacts {
     grid-template-columns: repeat(2, minmax(0, 1fr));

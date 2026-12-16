@@ -104,7 +104,7 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
-  it('starts from the summary even when collapsed and removes redundant configuration chrome', async () => {
+  it('starts from the top toolbar even when the summary is collapsed', async () => {
     await mountPage()
     expect(document.querySelector('#optimizer-equipment-title')).toBeNull()
     expect(document.querySelector('.optimizer-run-footer')).toBeNull()
@@ -113,12 +113,49 @@ describe('optimizer configuration and search lifecycle', () => {
     summary.open = false
     await settle()
     const submit = document.querySelector<HTMLButtonElement>(
-      '.optimizer-summary-panel button[type="submit"]',
+      '.optimizer-toolbar button[type="submit"]',
     )!
     expect(summary.contains(submit)).toBe(false)
+    expect(submit.form).toBe(document.querySelector('#optimizer-config-form'))
     submit.click()
     await settle()
     expect(SearchWorker.instances).toHaveLength(1)
+  })
+  it('shares validation and reset with the toolbar and replaces the primary action while searching', async () => {
+    const { store } = await mountPage()
+    store.data.config.minLevel = 21
+    await settle()
+    button('开始计算').click()
+    await settle()
+    expect(SearchWorker.instances).toHaveLength(0)
+    expect(
+      document.querySelector('.optimizer-toolbar .optimizer-steps button.invalid')?.textContent,
+    ).toContain('库存范围')
+    button('重置').click()
+    await settle()
+    expect(store.data.config.minLevel).toBe(0)
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('角色与武器')
+    button('开始计算').click()
+    await settle()
+    const worker = SearchWorker.instances[0]!
+    expect(worker).toBeDefined()
+    expect(document.querySelector('.optimizer-toolbar button[type="submit"]')).toBeNull()
+    expect(
+      document.querySelector<HTMLButtonElement>('.optimizer-toolbar .optimizer-reset')?.disabled,
+    ).toBeUndefined()
+    button('配置条件').click()
+    await settle()
+    expect(
+      document.querySelector<HTMLButtonElement>('.optimizer-toolbar .optimizer-reset')?.disabled,
+    ).toBe(true)
+    expect(worker.terminate).not.toHaveBeenCalled()
+    document.querySelector<HTMLButtonElement>('.optimizer-toolbar .optimizer-stop')!.click()
+    await settle()
+    expect(worker.terminate).toHaveBeenCalledOnce()
+    expect(
+      document.querySelector('.optimizer-toolbar button[type="submit"]')?.textContent,
+    ).toContain('重新计算')
   })
   it('allows free step navigation and validates hidden fields before starting a worker', async () => {
     const { store } = await mountPage()
