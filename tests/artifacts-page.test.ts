@@ -198,6 +198,67 @@ describe('artifact filters and views', () => {
     expect([...options].every((option) => option.checked)).toBe(true)
   })
 
+  it('clears selected sets from either entry while preserving the other filters', async () => {
+    const { persist } = await mountPage()
+    button('生之花').click()
+    await settle()
+    button('更多筛选条件').click()
+    await settle()
+    await chooseSelect('artifact-level-min', '+16')
+    button('完成').click()
+    await vi.waitFor(() => expect(document.querySelector('[data-slot="sheet-content"]')).toBeNull())
+
+    button('装备角色').click()
+    await settle()
+    document
+      .querySelector<HTMLInputElement>('.relic-picker-options input[value="RaidenShogun"]')!
+      .click()
+    button('完成').click()
+    await vi.waitFor(() => expect(document.querySelector('.relic-picker-panel')).toBeNull())
+
+    const quick = document.querySelector<HTMLButtonElement>('.relic-set-shortcuts button')!
+    const name = quick.title
+    quick.click()
+    await settle()
+    expect(document.querySelectorAll('.relic-selected-set')).toHaveLength(1)
+
+    button('套装').click()
+    await settle()
+    const other = document.querySelector<HTMLInputElement>(
+      '.relic-picker-options input[value="GladiatorsFinale"]',
+    )!
+    expect(other.checked).toBe(false)
+    other.click()
+    button('完成').click()
+    await vi.waitFor(() => expect(document.querySelector('.relic-picker-panel')).toBeNull())
+    expect(document.querySelectorAll('.relic-selected-set')).toHaveLength(2)
+
+    button(`移除套装：${name}`).click()
+    await settle()
+    expect(document.querySelectorAll('.relic-selected-set')).toHaveLength(1)
+    expect(quick.getAttribute('aria-pressed')).toBe('false')
+
+    button('清除套装').click()
+    await settle()
+    expect(document.querySelector('.relic-selected-sets')).toBeNull()
+    expect(document.querySelector('[aria-label="套装"] .relic-picker-count')).toBeNull()
+    expect(button('生之花').getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('.relic-more-count')?.textContent).toBe('1')
+    expect(document.querySelector('[aria-label="装备角色"] .relic-picker-count')?.textContent).toBe(
+      '1',
+    )
+    expect(document.querySelectorAll('.relic-card-grid .relic-card')).toHaveLength(1)
+    expect(persist).not.toHaveBeenCalled()
+
+    button('套装').click()
+    await settle()
+    expect(
+      [...document.querySelectorAll<HTMLInputElement>('.relic-picker-options input')].every(
+        (option) => !option.checked,
+      ),
+    ).toBe(true)
+  })
+
   it('opens set-slot summaries in the bag and shows source-style detail without set descriptions', async () => {
     const { persist } = await mountPage(inventoryFixture(1).artifacts)
     const opener = document.querySelector<HTMLButtonElement>('.relic-card-open')!

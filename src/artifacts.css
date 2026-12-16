@@ -54,6 +54,41 @@ main:has(> .relic-page) {
 .relic-presets {
   flex: none;
 }
+.relic-selected-sets {
+  margin-block-start: 12px;
+}
+.relic-selected-set-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+.relic-selected-set {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 40px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--secondary);
+}
+.relic-selected-set > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.relic-selected-set > svg {
+  flex: none;
+}
+.relic-clear-sets {
+  min-block-size: 40px;
+  padding-inline: 10px;
+}
 .relic-toolbar-actions {
   display: flex;
   align-items: center;

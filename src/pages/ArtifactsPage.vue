@@ -16,6 +16,7 @@ import {
   Rows3,
   Search,
   Upload,
+  X,
 } from 'lucide-vue-next'
 import { useWorkspace } from '../stores/workspace'
 import { SLOTS, type Slot } from '../domain/types'
@@ -162,6 +163,9 @@ function toggleSet(key: string) {
   filters.value.setKeys = filters.value.setKeys.includes(key)
     ? filters.value.setKeys.filter((value) => value !== key)
     : [...filters.value.setKeys, key]
+}
+function removeSet(key: string) {
+  filters.value.setKeys = filters.value.setKeys.filter((value) => value !== key)
 }
 watch(
   [filters, sort, ascending, () => store.data.activeId],
@@ -359,6 +363,30 @@ watch(
             t('artifactResults', { shown: matched.length, total: rows.length })
           }}</span>
           <ArtifactMoreFilters v-model="filters" v-model:open="moreOpen" />
+        </div>
+      </div>
+      <div
+        v-if="filters.setKeys.length"
+        class="relic-selected-sets"
+        role="group"
+        :aria-label="t('artifactSelectedSets')"
+      >
+        <Separator />
+        <div class="relic-selected-set-list">
+          <button
+            v-for="key in filters.setKeys"
+            :key="key"
+            type="button"
+            class="relic-selected-set"
+            :aria-label="t('artifactRemoveSet', { name: gameName('sets', key) })"
+            :title="gameName('sets', key)"
+            @click="removeSet(key)"
+          >
+            <span>{{ gameName('sets', key) }}</span><X :size="14" aria-hidden="true" />
+          </button>
+          <button type="button" class="text-button relic-clear-sets" @click="filters.setKeys = []">
+            {{ t('artifactClearSets') }}
+          </button>
         </div>
       </div>
     </search>
