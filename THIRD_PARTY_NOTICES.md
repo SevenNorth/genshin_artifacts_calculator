@@ -22,6 +22,8 @@ The character dialog, `splash-layout.ts`, `use-detail-tip.ts`, `piece-scores.ts`
 
 The artifact inventory in `src/pages/ArtifactsPage.vue`, `src/data/artifacts.ts`, `src/components/artifacts/` and `src/artifacts.css` adapts Teyvat.me Tracker's `ArtifactsView`, `ArtifactToolbar`, `ArtifactCard`, `ArtifactTile`, `ArtifactTable`, `ArtifactDetail`, `ArtifactSetsTable`, set pickers, `card-style.ts`, and artifact filtering / ranking. Local changes use normalized local instances, multi-select set and wearer popovers, a shadcn-vue Sheet for advanced filters without external filter pills, equal-height responsive cards, and the existing game-data / roll inference adapters. Account APIs, sharing, image exports, catalog-based freshness, and unsupported potential / special-mark filters are omitted.
 
+`src/components/artifacts/ArtifactInventoryBag.vue` follows `ArtifactBag.vue` and `components/planner/use-progressive.ts` in splitting large tile mounts into batches after a paint. The local version automatically completes every result in batches of 80, cancels pending work when results change or the component unmounts, and memoizes unchanged tiles; it does not require scrolling or a manual load-more button.
+
 MIT License
 
 Copyright (c) 2026 tawan475

@@ -41,7 +41,7 @@ import UiSelect from '../components/ui/UiSelect.vue'
 import { Separator } from '../components/ui/separator'
 import ArtifactMoreFilters from '../components/artifacts/ArtifactMoreFilters.vue'
 import ArtifactInventoryCard from '../components/artifacts/ArtifactInventoryCard.vue'
-import ArtifactInventoryTile from '../components/artifacts/ArtifactInventoryTile.vue'
+import ArtifactInventoryBag from '../components/artifacts/ArtifactInventoryBag.vue'
 import ArtifactInventoryTable from '../components/artifacts/ArtifactInventoryTable.vue'
 import ArtifactSetsView from '../components/artifacts/ArtifactSetsView.vue'
 import ArtifactInventoryModal from '../components/artifacts/ArtifactInventoryModal.vue'
@@ -101,15 +101,6 @@ const rarityCounts = computed(() => artifactFacetCounts(rows.value, filters.valu
 const filtered = computed(
   () => JSON.stringify(filters.value) !== JSON.stringify(emptyArtifactFilters()),
 )
-const sections = computed(() => {
-  const sections = new Map<number, typeof matched.value>()
-  for (const row of matched.value) {
-    const section = sections.get(row.artifact.rarity)
-    if (section) section.push(row)
-    else sections.set(row.artifact.rarity, [row])
-  }
-  return [...sections].sort(([a], [b]) => b - a)
-})
 const sortLabels = {
   quality: 'artifactQuality',
   level: 'artifactLevel',
@@ -412,22 +403,11 @@ watch(
           @open="selectedId = $event"
         />
       </div>
-      <div v-else-if="view === 'bag'" class="relic-bag">
-        <section v-for="[rarity, pieces] in sections" :key="rarity">
-          <h2>
-            <span :class="`armory-rarity-${rarity}`">{{ rarity }}★</span
-            ><span class="muted">{{ pieces.length }}</span>
-          </h2>
-          <div class="relic-tile-grid">
-            <ArtifactInventoryTile
-              v-for="row in pieces"
-              :key="row.id"
-              :row="row"
-              @open="selectedId = $event"
-            />
-          </div>
-        </section>
-      </div>
+      <ArtifactInventoryBag
+        v-else-if="view === 'bag'"
+        :rows="matched"
+        @open="selectedId = $event"
+      />
       <ArtifactInventoryTable
         v-else-if="view === 'table'"
         v-model:sort="sort"

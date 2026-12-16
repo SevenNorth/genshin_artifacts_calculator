@@ -17,6 +17,7 @@ afterEach(async () => {
   document.body.innerHTML = ''
   locale.value = 'zh-CN'
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 async function settle() {
   await nextTick()
@@ -258,6 +259,68 @@ describe('artifact filters and views', () => {
       ),
     ).toBe(true)
   })
+
+  it('renders a large bag in cancellable batches when removing one or all selected sets', async () => {
+    const frames = new Map<number, FrameRequestCallback>()
+    let frameId = 0
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++frameId, callback)
+      return frameId
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    const first = inventoryFixture(1).artifacts[0]!
+    const { persist } = await mountPage(
+      Array.from({ length: 2568 }, (_, index) => ({
+        ...first,
+        id: `synthetic-${index}`,
+        setKey: index % 2 ? 'GladiatorsFinale' : 'EmblemOfSeveredFate',
+      })),
+    )
+    await switchView('背包')
+    expect(document.querySelectorAll('.relic-tile')).toHaveLength(80)
+    expect(frames.size).toBe(1)
+
+    const quick = document.querySelector<HTMLButtonElement>('.relic-set-shortcuts button')!
+    const name = quick.title
+    quick.click()
+    await settle()
+    expect(frames.size).toBe(1)
+    button(`移除套装：${name}`).click()
+    await settle()
+    expect(document.querySelector('.relic-selected-sets')).toBeNull()
+    expect(document.querySelectorAll('.relic-tile')).toHaveLength(80)
+    expect(frames.size).toBe(1)
+
+    for (const shortcut of document.querySelectorAll<HTMLButtonElement>(
+      '.relic-set-shortcuts button',
+    )) shortcut.click()
+    await settle()
+    expect(document.querySelectorAll('.relic-selected-set')).toHaveLength(2)
+    button('清除套装').click()
+    await settle()
+    expect(document.querySelector('.relic-selected-sets')).toBeNull()
+    expect(document.querySelectorAll('.relic-tile')).toHaveLength(80)
+    expect(document.querySelector('.relic-bag')?.getAttribute('aria-busy')).toBe('true')
+    expect(document.querySelector('.relic-bag h2')?.textContent).toContain('2568')
+
+    for (let count = 0; frames.size && count < 40; count++) {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((callback) => callback(0))
+      await settle()
+    }
+    expect(document.querySelectorAll('.relic-tile')).toHaveLength(2568)
+    expect(document.querySelector('.relic-bag')?.getAttribute('aria-busy')).toBe('false')
+    expect(document.querySelector('.relic-bag [role="status"]')).toBeNull()
+    expect(frames.size).toBe(0)
+    expect(persist).not.toHaveBeenCalled()
+
+    quick.click()
+    await settle()
+    expect(frames.size).toBe(1)
+    await switchView('卡片')
+    expect(frames.size).toBe(0)
+  }, 20000)
 
   it('opens set-slot summaries in the bag and shows source-style detail without set descriptions', async () => {
     const { persist } = await mountPage(inventoryFixture(1).artifacts)

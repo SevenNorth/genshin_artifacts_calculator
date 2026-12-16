@@ -182,6 +182,7 @@ const messages = {
   artifactSearch: ['搜索套装、主词条或装备角色', 'Search sets, main stats or wearers'],
   artifactCards: ['卡片', 'Cards'],
   artifactBag: ['背包', 'Bag'],
+  artifactRendering: ['正在显示 {shown} / {total} 件', 'Rendering {shown} / {total} pieces'],
   artifactTable: ['列表', 'List'],
   artifactSets: ['套装', 'Sets'],
   artifactAllSets: ['全部套装', 'All sets'],
