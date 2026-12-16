@@ -119,48 +119,67 @@ export function validateConfig(
   inventory: Inventory,
   config: SearchConfig,
 ): { character: Character; weapon: Weapon | null } {
-  const character = inventory.characters.find((c) => c.key === config.characterKey)
-  if (!character || !hasCharacterStats(character.key)) throw new Error('请先选择有基础数据的角色。')
-  const weapon = config.weaponId ? inventory.weapons.find((w) => w.id === config.weaponId) : null
-  if (config.weaponId && !weapon) throw new Error('所选武器不在当前快照中，请重新选择。')
-  if (
-    weapon &&
-    (!hasWeaponStats(weapon.key) ||
-      characterInfo(character.key)?.weapon !== weaponInfo(weapon.key)?.type)
-  )
-    throw new Error('武器类型不适合所选角色，或缺少该武器的基础数据。')
-  if (!config.rarities.length) throw new Error('请至少选择一种星级。')
-  if (
-    !Number.isInteger(config.minLevel) ||
-    !Number.isInteger(config.maxLevel) ||
-    config.minLevel < 0 ||
-    config.maxLevel > 20 ||
-    config.minLevel > config.maxLevel
-  )
-    throw new Error('圣遗物等级范围无效。')
-  if (!Number.isInteger(config.count) || config.count < 1 || config.count > 100)
-    throw new Error('目标方案数应为 1～100 的整数。')
-  if (![5, 20, 60, 120].includes(config.seconds)) throw new Error('请选择有效的搜索时限。')
-  if (config.setMode !== 'any' && !config.setA) throw new Error('请选择目标套装。')
-  if (config.setMode === 'twoTwo' && (!config.setB || config.setA === config.setB))
-    throw new Error('两件＋两件需要选择两种不同套装。')
-  if (
-    !['any', 'four', 'twoTwo'].includes(config.setMode) ||
-    !['all', 'free', 'current', 'equipped'].includes(config.equipped) ||
-    !['desc', 'asc'].includes(config.direction) ||
-    ![...METRICS, 'expectation'].includes(config.sortBy)
-  )
-    throw new Error('配装配置含有未知选项，请重设条件。')
-  for (const t of config.targets) {
-    if (
-      !METRICS.includes(t.key) ||
-      (t.min !== null && (!Number.isFinite(t.min) || t.min < 0)) ||
-      (t.max !== null && (!Number.isFinite(t.max) || t.max < 0))
-    )
-      throw new Error('属性目标必须是非负数字，留空表示不限制。')
-    if (t.min !== null && t.max !== null && t.min > t.max) throw new Error('属性下限不能大于上限。')
+  for (let step = 0; step < 5; step++) validateConfigStep(inventory, config, step)
+  return {
+    character: inventory.characters.find((c) => c.key === config.characterKey)!,
+    weapon: inventory.weapons.find((w) => w.id === config.weaponId) ?? null,
   }
-  return { character, weapon: weapon ?? null }
+}
+export function validateConfigStep(inventory: Inventory, config: SearchConfig, step: number): void {
+  if (step === 0) {
+    const character = inventory.characters.find((c) => c.key === config.characterKey)
+    if (!character || !hasCharacterStats(character.key))
+      throw new Error('请先选择有基础数据的角色。')
+    const weapon = config.weaponId ? inventory.weapons.find((w) => w.id === config.weaponId) : null
+    if (config.weaponId && !weapon) throw new Error('所选武器不在当前快照中，请重新选择。')
+    if (
+      weapon &&
+      (!hasWeaponStats(weapon.key) ||
+        characterInfo(character.key)?.weapon !== weaponInfo(weapon.key)?.type)
+    )
+      throw new Error('武器类型不适合所选角色，或缺少该武器的基础数据。')
+  }
+  if (step === 3) {
+    if (!config.rarities.length) throw new Error('请至少选择一种星级。')
+    if (
+      !Number.isInteger(config.minLevel) ||
+      !Number.isInteger(config.maxLevel) ||
+      config.minLevel < 0 ||
+      config.maxLevel > 20 ||
+      config.minLevel > config.maxLevel
+    )
+      throw new Error('圣遗物等级范围无效。')
+    if (!['all', 'free', 'current', 'equipped'].includes(config.equipped))
+      throw new Error('圣遗物装备状态无效。')
+  }
+  if (step === 4) {
+    if (!Number.isInteger(config.count) || config.count < 1 || config.count > 100)
+      throw new Error('目标方案数应为 1～100 的整数。')
+    if (![5, 20, 60, 120].includes(config.seconds)) throw new Error('请选择有效的搜索时限。')
+    if (
+      !['desc', 'asc'].includes(config.direction) ||
+      ![...METRICS, 'expectation'].includes(config.sortBy)
+    )
+      throw new Error('搜索排序设置无效。')
+  }
+  if (step === 1) {
+    if (config.setMode !== 'any' && !config.setA) throw new Error('请选择目标套装。')
+    if (config.setMode === 'twoTwo' && (!config.setB || config.setA === config.setB))
+      throw new Error('两件＋两件需要选择两种不同套装。')
+    if (!['any', 'four', 'twoTwo'].includes(config.setMode)) throw new Error('套装模式无效。')
+  }
+  if (step === 2) {
+    for (const t of config.targets) {
+      if (
+        !METRICS.includes(t.key) ||
+        (t.min !== null && (!Number.isFinite(t.min) || t.min < 0)) ||
+        (t.max !== null && (!Number.isFinite(t.max) || t.max < 0))
+      )
+        throw new Error('属性目标必须是非负数字，留空表示不限制。')
+      if (t.min !== null && t.max !== null && t.min > t.max)
+        throw new Error('属性下限不能大于上限。')
+    }
+  }
 }
 interface Candidate {
   artifact: Artifact

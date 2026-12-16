@@ -4,7 +4,11 @@ import { formatSub, gameName, slotNames, statName } from '../data/game'
 import { artifactMainStat, displayStat } from '@gdt/game-data/stats'
 import GameIcon from './GameIcon.vue'
 import { LockKeyhole } from 'lucide-vue-next'
-defineProps<{ artifact: Artifact; compact?: boolean }>()
+import { computed } from 'vue'
+const props = defineProps<{ artifact: Artifact; compact?: boolean }>()
+const mainStat = computed(() =>
+  artifactMainStat(props.artifact.rarity, props.artifact.level, props.artifact.mainStatKey),
+)
 </script>
 <template>
   <article class="artifact-card" :class="{ compact }">
@@ -13,13 +17,9 @@ defineProps<{ artifact: Artifact; compact?: boolean }>()
         <span class="artifact-slot">{{ slotNames[artifact.slotKey] }}</span
         ><strong>{{ statName(artifact.mainStatKey) }}</strong
         ><b>{{
-          formatSub(
-            artifact.mainStatKey,
-            displayStat(
-              artifact.mainStatKey,
-              artifactMainStat(artifact.rarity, artifact.level, artifact.mainStatKey) ?? 0,
-            ),
-          )
+          mainStat === undefined
+            ? '数值未提供'
+            : formatSub(artifact.mainStatKey, displayStat(artifact.mainStatKey, mainStat))
         }}</b>
       </div>
       <GameIcon

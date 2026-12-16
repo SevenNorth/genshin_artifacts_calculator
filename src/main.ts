@@ -14,6 +14,7 @@ import './style.css'
 import './characters.css'
 import './weapons.css'
 import './artifacts.css'
+import './optimizer.css'
 
 const routes = [
   { path: '/', component: OverviewPage, meta: { title: '总览' } },

@@ -1174,31 +1174,6 @@ td {
   margin: 30px 0;
   font-size: 0.8rem;
 }
-.optimizer-layout {
-  display: grid;
-  grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
-  gap: 25px;
-  align-items: start;
-}
-.optimizer-form {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.form-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 22px;
-  border-bottom: 1px solid var(--line);
-}
-.form-top h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.94rem;
-}
 .config-section {
   padding: 20px 22px;
   border-bottom: 1px solid var(--line);
@@ -1216,41 +1191,8 @@ td {
 .config-section > legend + * {
   clear: both;
 }
-.step-number {
-  display: inline-grid;
-  place-items: center;
-  height: 24px;
-  width: 24px;
-  border-radius: 7px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.67rem;
-  font-weight: 700;
-}
 .config-section > label {
   margin-top: 13px;
-}
-.selected-character {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  background: var(--base);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 11px;
-  margin-bottom: 16px;
-}
-.selected-character .game-icon {
-  width: 49px;
-  height: 54px;
-}
-.selected-character strong {
-  font-size: 1.03rem;
-}
-.selected-character p {
-  font-size: 0.72rem;
-  color: var(--muted);
-  margin-top: 3px;
 }
 .segmented {
   display: flex;
@@ -1434,45 +1376,6 @@ td {
 .checkbox-line input {
   margin-top: 3px;
 }
-.run-area {
-  padding: 19px 22px;
-  background: var(--base);
-}
-.run-button {
-  width: 100%;
-  min-height: 45px;
-}
-.run-button span {
-  margin-left: auto;
-  font-size: 0.73rem;
-  font-weight: 400;
-  opacity: 0.8;
-}
-.results-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 3px 0 17px;
-}
-.results-heading h2 {
-  font-size: 1.1rem;
-}
-.calculation-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 0.74rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 13px;
-  margin-bottom: 18px;
-}
-.calculation-note svg {
-  color: #94a3b8;
-  margin-top: 3px;
-}
 .results-placeholder {
   border: 1px dashed #cbd5e1;
   background: color-mix(in srgb, var(--surface) 50%, transparent);
@@ -1553,42 +1456,6 @@ progress {
   50% {
     opacity: 0.25;
   }
-}
-.search-summary {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 0.71rem;
-  color: var(--muted);
-  margin-bottom: 17px;
-}
-.search-summary span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.result-sort {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.75rem;
-  flex-wrap: wrap;
-}
-.result-sort > label {
-  margin: 0;
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-.result-sort .ui-select {
-  width: auto;
-  font-size: 0.75rem;
-}
-.result-sort .ui-select-trigger {
-  min-height: 34px;
-  padding: 5px 7px;
-}
-.result-sort .ui-select:first-of-type {
-  flex: 1;
 }
 .build-card {
   margin-top: 15px;
@@ -1929,9 +1796,6 @@ dialog::backdrop {
   font-size: 0.86rem;
 }
 @media (min-width: 1500px) {
-  .optimizer-layout {
-    grid-template-columns: 440px minmax(0, 1fr);
-  }
   .build-artifact-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
@@ -1959,10 +1823,6 @@ dialog::backdrop {
   main {
     --content-padding-block: 26px;
     padding: var(--content-padding-block) 24px;
-  }
-  .optimizer-layout {
-    grid-template-columns: minmax(310px, 360px) minmax(0, 1fr);
-    gap: 18px;
   }
   .config-section {
     padding: 18px;
@@ -2036,9 +1896,6 @@ dialog::backdrop {
   .overview-grid {
     grid-template-columns: 1fr;
   }
-  .optimizer-layout {
-    grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
-  }
   .build-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2050,9 +1907,6 @@ dialog::backdrop {
   }
   .build-pieces > div > span {
     top: 22px;
-  }
-  .result-sort > svg {
-    display: none;
   }
   .build-actions {
     flex-wrap: wrap;
@@ -2082,12 +1936,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 720px) {
-  .optimizer-layout {
-    grid-template-columns: 1fr;
-  }
-  .optimizer-results {
-    margin-top: 5px;
-  }
   .build-metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -2550,11 +2398,6 @@ dialog::backdrop {
   }
   .sidebar-collapsed .sidebar-toggle {
     min-width: 34px;
-  }
-}
-@media (max-width: 1000px) {
-  .optimizer-layout {
-    grid-template-columns: 1fr;
   }
 }
 .sidebar {

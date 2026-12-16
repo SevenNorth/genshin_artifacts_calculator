@@ -1,0 +1,267 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApp, h, nextTick, type App } from 'vue'
+import { createPinia } from 'pinia'
+import OptimizerPage from '../src/pages/OptimizerPage.vue'
+import { useWorkspace } from '../src/stores/workspace'
+import { createSnapshot } from '../src/domain/import'
+import * as importModule from '../src/domain/import'
+import { solve } from '../src/domain/solver'
+import {
+  defaultConfig,
+  type SearchConfig,
+  type SearchReport,
+  type Inventory,
+} from '../src/domain/types'
+import { inventoryFixture } from './fixtures'
+import { gameName } from '../src/data/game'
+
+vi.mock('../src/storage/db', () => ({
+  saveWorkspace: vi.fn().mockResolvedValue(undefined),
+  loadWorkspace: vi.fn(),
+}))
+class SearchWorker {
+  static instances: SearchWorker[] = []
+  onmessage?: (event: MessageEvent) => void
+  onerror?: () => void
+  terminate = vi.fn()
+  postMessage = vi.fn<(data: { inventory: Inventory; config: SearchConfig }) => void>()
+  constructor() {
+    SearchWorker.instances.push(this)
+  }
+  send(type: 'progress' | 'done', report: SearchReport) {
+    this.onmessage?.({ data: { type, report } } as MessageEvent)
+  }
+}
+let app: App | undefined
+afterEach(() => {
+  app?.unmount()
+  app = undefined
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  SearchWorker.instances = []
+})
+async function settle() {
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+}
+async function mountPage() {
+  vi.stubGlobal('Worker', SearchWorker)
+  const pinia = createPinia()
+  const store = useWorkspace(pinia)
+  const inventory = inventoryFixture(2)
+  inventory.weapons.push({ ...inventory.weapons[0]!, id: 'second', key: 'TheCatch', refinement: 5 })
+  const snapshot = createSnapshot(inventory, 'synthetic-optimizer.json')
+  store.data.snapshots = [snapshot]
+  store.data.activeId = snapshot.id
+  store.data.config = {
+    ...defaultConfig(),
+    characterKey: 'RaidenShogun',
+    weaponId: snapshot.inventory.weapons[0]!.id,
+  }
+  const host = document.createElement('div')
+  document.body.append(host)
+  app = createApp({ render: () => h(OptimizerPage) })
+  app.use(pinia).mount(host)
+  await settle()
+  return { store, snapshot }
+}
+function button(label: string) {
+  const element = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.textContent?.trim() === label,
+  )
+  expect(element, `Missing ${label}`).toBeDefined()
+  return element!
+}
+async function run() {
+  document
+    .querySelector('form')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await settle()
+  return SearchWorker.instances.at(-1)!
+}
+async function chooseSelect(id: string, text: string) {
+  document
+    .getElementById(id)!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  await vi.waitFor(() =>
+    expect(
+      [...document.querySelectorAll('[role="option"]')].some((o) => o.textContent?.trim() === text),
+    ).toBe(true),
+  )
+  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (o) => o.textContent?.trim() === text,
+  )!
+  option.click()
+  await settle()
+}
+function checkbox(text: string) {
+  return [...document.querySelectorAll('label')]
+    .find((l) => l.textContent?.trim() === text)!
+    .querySelector<HTMLInputElement>('input')!
+}
+
+describe('optimizer configuration and search lifecycle', () => {
+  it('allows free step navigation and validates hidden fields before starting a worker', async () => {
+    const { store } = await mountPage()
+    button('3 属性目标').click()
+    await settle()
+    const input = document.getElementById('min-0') as HTMLInputElement
+    input.value = '88'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    button('5 搜索设置').click()
+    button('3 属性目标').click()
+    await settle()
+    expect(input.value).toBe('88')
+    store.data.config.minLevel = 21
+    await run()
+    expect(SearchWorker.instances).toHaveLength(0)
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('库存范围')
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('等级范围')
+  })
+  it('keeps the worker alive across views, stops on edits and ignores late messages', async () => {
+    const { store } = await mountPage()
+    const worker = await run()
+    expect(worker).toBeDefined()
+    button('配置条件').click()
+    await settle()
+    expect(worker.terminate).not.toHaveBeenCalled()
+    store.data.config.count = 3
+    await settle()
+    expect(worker.terminate).toHaveBeenCalledOnce()
+    expect(document.body.textContent).toContain('条件已修改，搜索已停止')
+    const payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', solve(payload.inventory, payload.config))
+    await settle()
+    expect(document.querySelectorAll('.optimizer-result-row')).toHaveLength(0)
+  })
+  it('clears results on snapshot change and terminates resources on unmount', async () => {
+    const { store } = await mountPage()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', solve(payload.inventory, payload.config))
+    await settle()
+    expect(document.querySelectorAll('.optimizer-result-row').length).toBeGreaterThan(0)
+    const other = createSnapshot(inventoryFixture(1), 'other.json')
+    store.data.snapshots.push(other)
+    store.data.activeId = other.id
+    await settle()
+    expect(document.querySelectorAll('.optimizer-result-row')).toHaveLength(0)
+    await run()
+    const current = SearchWorker.instances.at(-1)!
+    app!.unmount()
+    app = undefined
+    expect(current.terminate).toHaveBeenCalled()
+  })
+})
+
+describe('result rows and weapon preview', () => {
+  it('distinguishes timeout, failure and empty completed searches', async () => {
+    await mountPage()
+    let worker = await run()
+    let payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', { ...solve(payload.inventory, payload.config), complete: false })
+    await settle()
+    expect(document.body.textContent).toContain('已达到搜索时限')
+    expect(document.body.textContent).not.toContain('搜索完成')
+    button('配置条件').click()
+    worker = await run()
+    worker.onerror?.()
+    await settle()
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('计算线程运行失败')
+    expect(worker.terminate).toHaveBeenCalled()
+    button('配置条件').click()
+    worker = await run()
+    payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', { ...solve(payload.inventory, payload.config), results: [] })
+    await settle()
+    expect(document.body.textContent).toContain('搜索完成')
+    expect(document.body.textContent).toContain('没有找到符合条件的组合')
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+  })
+
+  it('paginates complete rows and keeps original-result sorting independent of preview', async () => {
+    const { store, snapshot } = await mountPage()
+    store.data.config.count = 25
+    await settle()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    const report = solve(payload.inventory, payload.config)
+    worker.send('done', report)
+    await settle()
+    expect(report.results).toHaveLength(25)
+    expect(document.querySelectorAll('.optimizer-result-row')).toHaveLength(10)
+    button('下一页').click()
+    await settle()
+    expect(document.querySelector('.optimizer-build-heading strong')?.textContent).toContain('11')
+    const weapon = snapshot.inventory.weapons[1]!
+    await chooseSelect('preview-weapon', `${gameName('weapons', weapon.key)} · Lv.90 · 精5`)
+    const order = [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
+      (row) => row.dataset.resultIds,
+    )
+    checkbox('武器数值').click()
+    await settle()
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
+        (row) => row.dataset.resultIds,
+      ),
+    ).toEqual(order)
+    await chooseSelect('display-sort', '攻击力')
+    expect(document.querySelector('.optimizer-build-heading strong')?.textContent).toContain('1')
+    expect(document.querySelectorAll('.optimizer-result-row')).toHaveLength(10)
+    expect(SearchWorker.instances).toHaveLength(1)
+  })
+
+  it('shows five details per row and toggles sources without changing panels', async () => {
+    await mountPage()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', solve(payload.inventory, payload.config))
+    await settle()
+    const row = document.querySelector('.optimizer-result-row')!
+    expect(row.querySelectorAll('.artifact-card')).toHaveLength(5)
+    const before = row.querySelector('[data-metric="atk"]')!.textContent
+    checkbox('武器数值').click()
+    checkbox('人物基础属性').click()
+    await settle()
+    expect(row.querySelectorAll('.optimizer-stat-source')).toHaveLength(2)
+    expect(row.querySelector('[data-metric="atk"]')!.textContent).toBe(before)
+  })
+  it('previews another weapon without searching or reordering and saves/exports matching equipment', async () => {
+    const { store, snapshot } = await mountPage()
+    const save = vi.spyOn(store, 'saveBuild').mockResolvedValue()
+    const download = vi.spyOn(importModule, 'downloadJson').mockImplementation(() => {})
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    const report = solve(payload.inventory, payload.config)
+    worker.send('done', report)
+    await settle()
+    const rows = () => [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')]
+    const beforeOrder = rows().map((row) => row.dataset.resultIds)
+    const beforeAtk = rows()[0]!.querySelector('[data-metric="atk"]')!.textContent
+    const weapon = snapshot.inventory.weapons[1]!
+    await chooseSelect('preview-weapon', `${gameName('weapons', weapon.key)} · Lv.90 · 精5`)
+    await vi.waitFor(() =>
+      expect(rows()[0]!.querySelector('[data-metric="atk"]')!.textContent).not.toBe(beforeAtk),
+    )
+    expect(rows().map((row) => row.dataset.resultIds)).toEqual(beforeOrder)
+    expect(SearchWorker.instances).toHaveLength(1)
+    expect(store.data.config.weaponId).toBe(snapshot.inventory.weapons[0]!.id)
+    rows()[0]!.querySelector<HTMLButtonElement>('.optimizer-build-actions button')!.click()
+    await settle()
+    const saved = save.mock.calls[0]![0]
+    expect(saved.weapon?.id).toBe(weapon.id)
+    expect(saved.config.weaponId).toBe(weapon.id)
+    expect(saved.result.stats).not.toEqual(report.results[0]!.stats)
+    rows()[0]!.querySelectorAll<HTMLButtonElement>('.optimizer-build-actions button')[1]!.click()
+    expect(download).toHaveBeenCalledWith(
+      expect.objectContaining({ weapons: [expect.objectContaining({ id: weapon.id })] }),
+      expect.any(String),
+    )
+    button('恢复搜索武器').click()
+    await settle()
+    expect(rows()[0]!.querySelector('[data-metric="atk"]')!.textContent).toBe(beforeAtk)
+  })
+})
