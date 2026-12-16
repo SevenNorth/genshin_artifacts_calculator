@@ -1738,9 +1738,6 @@ progress {
 .compact .artifact-art b {
   font-size: 1.25rem;
 }
-.storage-explainer {
-  margin-bottom: 23px !important;
-}
 .local-note {
   display: flex;
   align-items: flex-start;
@@ -1804,78 +1801,6 @@ progress {
 }
 .comparison-grid strong svg {
   color: var(--muted);
-}
-.snapshot-list {
-  display: grid;
-  gap: 16px;
-}
-.snapshot-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 18px;
-  padding: 22px;
-}
-.snapshot-active {
-  border-color: #a5b4fc;
-  box-shadow: 0 0 0 1px #a5b4fc22;
-}
-.snapshot-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 50px;
-  border-radius: 11px;
-  color: var(--accent);
-  background: var(--accent-soft);
-  flex-shrink: 0;
-}
-.snapshot-main {
-  flex: 1;
-  min-width: 0;
-}
-.snapshot-name {
-  min-height: 28px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-size: 1rem;
-  font-weight: 650;
-  padding: 0 4px;
-  margin: 0 0 2px -4px;
-}
-.snapshot-name:hover {
-  border-color: var(--line);
-}
-.snapshot-main > p {
-  font-size: 0.73rem;
-  color: var(--muted);
-}
-.snapshot-times {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 15px;
-  font-size: 0.7rem;
-  color: var(--muted);
-  margin: 9px 0;
-}
-.snapshot-counts {
-  display: flex;
-  gap: 20px;
-  font-size: 0.74rem;
-  color: var(--secondary);
-}
-.snapshot-counts b {
-  margin-left: 4px;
-  color: var(--ink);
-}
-.snapshot-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.snapshot-main details {
-  margin-top: 12px;
-  font-size: 0.74rem;
 }
 .saved-entry {
   margin-bottom: 28px;
@@ -2081,10 +2006,6 @@ dialog::backdrop {
   .build-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .snapshot-actions {
-    max-width: 130px;
-    justify-content: flex-end;
-  }
 }
 @media (max-width: 900px) {
   .sidebar {
@@ -2204,22 +2125,6 @@ dialog::backdrop {
   }
   .overview-hero {
     padding: 26px;
-  }
-  .snapshot-card {
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .snapshot-actions {
-    max-width: none;
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .snapshot-times {
-    gap: 6px;
-  }
-  .snapshot-icon {
-    width: 36px;
-    height: 39px;
   }
   .comparison .section-heading {
     flex-wrap: wrap;
@@ -2422,15 +2327,6 @@ dialog::backdrop {
   }
   .page-footer {
     padding: 25px 16px;
-  }
-  .snapshot-card {
-    padding: 16px;
-  }
-  .snapshot-counts {
-    gap: 10px;
-  }
-  .snapshot-times {
-    font-size: 0.62rem;
   }
 }
 @media (pointer: coarse) {
