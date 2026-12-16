@@ -201,7 +201,6 @@ async function save(build: BuildPreview) {
       v-show="view === 'config'"
       :config="config"
       :inventory="store.active.inventory"
-      :snapshot-name="store.active.name"
       :running="running"
       @run="run"
       @reset="reset"

@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { hasCharacterStats, hasWeaponStats } from '@gdt/game-data/stats'
 import { Plus, X, Play, RotateCcw } from 'lucide-vue-next'
-import { filterPool, validateConfigStep } from '../../domain/solver'
-import { METRICS, SLOTS, type Inventory, type SearchConfig } from '../../domain/types'
+import { validateConfigStep } from '../../domain/solver'
+import { METRICS, type Inventory, type SearchConfig } from '../../domain/types'
 import {
-  characterInfo,
-  weaponInfo,
   gameName,
   mainOptions,
   metricNames,
@@ -14,11 +11,11 @@ import {
   statName,
 } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
+import OptimizerEquipment from './OptimizerEquipment.vue'
 
 const props = defineProps<{
   config: SearchConfig
   inventory: Inventory
-  snapshotName: string
   running: boolean
 }>()
 const emit = defineEmits<{ run: []; reset: [] }>()
@@ -28,21 +25,27 @@ const failedStep = ref<number>()
 const editor = ref<HTMLElement>()
 const summaryOpen = ref(window.matchMedia('(min-width: 901px)').matches)
 const steps = ['角色与武器', '圣遗物条件', '属性目标', '库存范围', '搜索设置']
-const weapons = computed(() =>
-  props.inventory.weapons.filter(
-    (w) =>
-      hasWeaponStats(w.key) &&
-      weaponInfo(w.key)?.type === characterInfo(props.config.characterKey)?.weapon,
-  ),
+const selectedCharacter = computed(() =>
+  props.inventory.characters.find((c) => c.key === props.config.characterKey),
+)
+const selectedWeapon = computed(() =>
+  props.inventory.weapons.find((w) => w.id === props.config.weaponId),
+)
+const selectedCharacterName = computed(() =>
+  selectedCharacter.value ? gameName('characters', selectedCharacter.value.key) : '未选择角色',
+)
+const selectedWeaponName = computed(() =>
+  selectedWeapon.value
+    ? `${gameName('weapons', selectedWeapon.value.key)} · Lv.${selectedWeapon.value.level} · 精${selectedWeapon.value.refinement}`
+    : '不装备武器',
 )
 const sets = computed(() =>
   [...new Set(props.inventory.artifacts.map((a) => a.setKey))].sort((a, b) =>
     gameName('sets', a).localeCompare(gameName('sets', b), 'zh-CN'),
   ),
 )
-const pools = computed(() => filterPool(props.inventory, props.config))
 const summaries = computed(() => [
-  `${gameName('characters', props.config.characterKey) || '未选择角色'} / ${props.config.weaponId ? gameName('weapons', weapons.value.find((w) => w.id === props.config.weaponId)?.key ?? '') : '不装备武器'}`,
+  `${selectedCharacterName.value} / ${selectedWeaponName.value}`,
   `${props.config.setMode === 'any' ? '不限套装' : [props.config.setA, ...(props.config.setMode === 'twoTwo' ? [props.config.setB] : [])].map((s) => (s ? gameName('sets', s) : '未选择套装')).join(' + ')}；沙 / 杯 / 冠已选 ${['sands', 'goblet', 'circlet'].map((s) => props.config.mains[s as keyof SearchConfig['mains']].length || '不限').join(' / ')}`,
   props.config.targets
     .map((t) => `${metricNames[t.key]} ${t.min ?? '不限'} 至 ${t.max ?? '不限'}`)
@@ -58,7 +61,7 @@ async function showError(index: number, cause: unknown) {
   await nextTick()
   editor.value
     ?.querySelector<HTMLElement>(
-      `[data-step="${index}"] button[role="combobox"], [data-step="${index}"] input:not([type="hidden"])`,
+      `[data-step="${index}"] .optimizer-equipment-card:not(:disabled), [data-step="${index}"] button[role="combobox"], [data-step="${index}"] input:not([type="hidden"])`,
     )
     ?.focus()
 }
@@ -119,34 +122,14 @@ function reset() {
     <div class="optimizer-config-body">
       <div ref="editor" class="optimizer-editor panel">
         <p v-if="error" class="error-message" role="alert">{{ error }}</p>
-        <fieldset v-show="step === 0" class="config-section" data-step="0">
-          <legend>角色与武器</legend>
-          <label for="character">角色</label>
-          <UiSelect
-            id="character"
-            v-model="config.characterKey"
-            :options="[
-              { value: '', label: '请选择角色', disabled: true },
-              ...inventory.characters.map((c) => ({
-                value: c.key,
-                label: `${gameName('characters', c.key)} · Lv.${c.level}${hasCharacterStats(c.key) ? '' : '（暂缺数值）'}`,
-                disabled: !hasCharacterStats(c.key),
-              })),
-            ]"
-          />
-          <label for="weapon">武器</label>
-          <UiSelect
-            id="weapon"
-            v-model="config.weaponId"
-            :options="[
-              { value: '', label: '不装备武器' },
-              ...weapons.map((w) => ({
-                value: w.id,
-                label: `${gameName('weapons', w.key)} · Lv.${w.level} · 精${w.refinement}${w.location ? ` · ${gameName('characters', w.location)}` : ''}`,
-              })),
-            ]"
-          />
-        </fieldset>
+        <section
+          v-show="step === 0"
+          class="config-section optimizer-equipment-step"
+          data-step="0"
+          aria-label="角色与武器"
+        >
+          <OptimizerEquipment :inventory="inventory" :config="config" />
+        </section>
         <fieldset v-show="step === 1" class="config-section" data-step="1">
           <legend>套装与主词条</legend>
           <div class="segmented">
@@ -373,47 +356,37 @@ function reset() {
           </p>
         </fieldset>
         <div class="optimizer-step-actions">
-          <span>{{ step + 1 }} / 5</span
-          ><button type="button" class="secondary" :disabled="step === 0" @click="step--">
+          <button type="button" class="secondary" :disabled="step === 0" @click="step--">
             上一步</button
           ><button type="button" class="secondary" :disabled="step === 4" @click="next">
             下一步
           </button>
         </div>
       </div>
-      <details
-        class="optimizer-condition-summary panel"
-        :open="summaryOpen"
-        @toggle="summaryOpen = ($event.target as HTMLDetailsElement).open"
-      >
-        <summary>条件摘要</summary>
-        <button
-          v-for="(summary, index) in summaries"
-          :key="index"
-          type="button"
-          :class="{ invalid: failedStep === index }"
-          @click="step = index"
+      <aside class="optimizer-summary-panel panel" aria-label="配装条件摘要">
+        <details
+          class="optimizer-condition-summary"
+          :open="summaryOpen"
+          @toggle="summaryOpen = ($event.target as HTMLDetailsElement).open"
         >
-          <strong>{{ steps[index] }}</strong
-          ><span>{{ summary }}</span>
-        </button>
-      </details>
-    </div>
-    <footer class="optimizer-run-footer">
-      <div>
-        <span>{{ snapshotName }}</span>
-        <div class="pool-summary">
-          <small
-            v-for="(slot, index) in SLOTS"
-            :key="slot"
-            :class="{ 'error-message': !pools[index]?.length }"
-            >{{ slotNames[slot] }} {{ pools[index]?.length ?? 0 }}</small
+          <summary>条件摘要</summary>
+          <button
+            v-for="(summary, index) in summaries"
+            :key="index"
+            type="button"
+            :class="{ invalid: failedStep === index }"
+            @click="step = index"
           >
-        </div>
-      </div>
-      <button type="submit" class="primary" :disabled="running">
-        <Play :size="16" />{{ running ? '正在搜索' : '开始计算' }}
-      </button>
-    </footer>
+            <strong>{{ steps[index] }}</strong
+            ><span>{{ summary }}</span>
+          </button>
+        </details>
+        <footer class="optimizer-summary-actions">
+          <button type="submit" class="primary" :disabled="running">
+            <Play :size="16" />{{ running ? '正在搜索' : '开始计算' }}
+          </button>
+        </footer>
+      </aside>
+    </div>
   </form>
 </template>

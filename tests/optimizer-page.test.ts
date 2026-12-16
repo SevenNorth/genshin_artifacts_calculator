@@ -104,6 +104,22 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
+  it('starts from the summary even when collapsed and removes redundant configuration chrome', async () => {
+    await mountPage()
+    expect(document.querySelector('#optimizer-equipment-title')).toBeNull()
+    expect(document.querySelector('.optimizer-run-footer')).toBeNull()
+    expect(document.querySelector('.optimizer-step-actions')?.textContent).not.toContain('/ 5')
+    const summary = document.querySelector<HTMLDetailsElement>('.optimizer-condition-summary')!
+    summary.open = false
+    await settle()
+    const submit = document.querySelector<HTMLButtonElement>(
+      '.optimizer-summary-panel button[type="submit"]',
+    )!
+    expect(summary.contains(submit)).toBe(false)
+    submit.click()
+    await settle()
+    expect(SearchWorker.instances).toHaveLength(1)
+  })
   it('allows free step navigation and validates hidden fields before starting a worker', async () => {
     const { store } = await mountPage()
     button('3 属性目标').click()
