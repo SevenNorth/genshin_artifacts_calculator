@@ -744,12 +744,16 @@ describe('result rows and weapon preview', () => {
   })
 
   it('shows five details per row and toggles sources without changing panels', async () => {
-    await mountPage()
+    const { snapshot } = await mountPage()
+    for (const artifact of snapshot.inventory.artifacts)
+      artifact.unactivatedSubstats = [{ key: 'def_', value: 7.3 }]
     const worker = await run()
     const payload = worker.postMessage.mock.calls[0]![0]
     worker.send('done', solve(payload.inventory, payload.config))
     await settle()
     const row = document.querySelector('.optimizer-result-row')!
+    expect(row.querySelectorAll('.artifact-unactivated-stat')).toHaveLength(10)
+    expect(row.querySelector('.artifact-unactivated-stat')?.getAttribute('title')).toContain('未激活')
     expect(document.querySelector('.optimizer-toolbar #display-sort')).not.toBeNull()
     expect(document.querySelector('.optimizer-toolbar')?.contains(checkbox('武器数值'))).toBe(true)
     expect(row.querySelectorAll('.artifact-card')).toHaveLength(5)

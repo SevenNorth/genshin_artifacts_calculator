@@ -23,6 +23,7 @@ export interface Artifact {
   level: number
   mainStatKey: string
   substats: { key: string; value: number }[]
+  unactivatedSubstats?: { key: string; value: number }[]
   location: string
   lock: boolean
 }

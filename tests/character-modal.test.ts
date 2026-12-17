@@ -44,8 +44,8 @@ async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 0))
   await nextTick()
 }
-async function openCharacter() {
-  const [character] = buildRoster(createSnapshot(inventoryFixture(1), 'synthetic.json'))
+async function openCharacter(inventory = inventoryFixture(1)) {
+  const [character] = buildRoster(createSnapshot(inventory, 'synthetic.json'))
   const selected = shallowRef<CharacterView | null>(null)
   const host = document.createElement('div')
   document.body.append(host)
@@ -85,6 +85,25 @@ function pointerDown(element: Element) {
 }
 
 describe('character dialog and detail popover', () => {
+  it('shows circular upgrade markers beside equipped substats while retaining tier bars', async () => {
+    const inventory = inventoryFixture(1)
+    inventory.artifacts[0]!.level = 4
+    inventory.artifacts[0]!.substats = [
+      { key: 'critRate_', value: 7.8 },
+      { key: 'critDMG_', value: 7.8 },
+      { key: 'atk', value: 19 },
+      { key: 'def', value: 23 },
+    ]
+    inventory.artifacts[1]!.substats = [{ key: 'def', value: 1 }]
+    await openCharacter(inventory)
+    const pieces = document.querySelectorAll('.character-artifact-piece')
+    expect(pieces).toHaveLength(5)
+    expect([...pieces[0]!.querySelectorAll('.artifact-substat-count')].map((node) => node.textContent)).toEqual(['1', '', '', ''])
+    expect(pieces[0]!.querySelector('.artifact-substat-count')?.getAttribute('title')).toContain('不含初始一次')
+    expect([...pieces[0]!.querySelectorAll('.roll-bars')].map((node) => node.children.length)).toEqual([1, 0, 0, 0])
+    expect(pieces[0]!.querySelectorAll('.artifact-substat-name')).toHaveLength(4)
+    expect(pieces[1]!.querySelector('.artifact-substat-count')?.textContent).toBe('?')
+  })
   it('opens a labelled dialog and returns focus to the roster entry on close', async () => {
     const { opener, dialog } = await openCharacter()
     expect(dialog()?.tagName).toBe('DIV')

@@ -825,7 +825,7 @@ main:has(> .roster-page) {
 }
 .character-artifact-piece {
   display: grid;
-  grid-template-columns: 52% 48%;
+  grid-template-columns: 44% 56%;
   text-align: start;
   border: 0;
   font-variant-numeric: tabular-nums;
@@ -946,12 +946,12 @@ main:has(> .roster-page) {
 }
 .character-artifact-subs > span {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 34px;
+  grid-template-columns: 18px minmax(0, 1fr) auto 28px;
   align-items: center;
   gap: 4px;
   font-size: 12px;
 }
-.character-artifact-subs > span > span:first-child {
+.character-artifact-subs .artifact-substat-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -961,6 +961,7 @@ main:has(> .roster-page) {
   font-size: 13px;
   font-weight: 650;
   white-space: nowrap;
+  text-align: right;
 }
 [data-quality='1'] {
   --tier-color: #94a3b8;

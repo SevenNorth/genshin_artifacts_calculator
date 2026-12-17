@@ -5,7 +5,11 @@ import { artifactMainStat, displayStat } from '@gdt/game-data/stats'
 import GameIcon from './GameIcon.vue'
 import { LockKeyhole } from 'lucide-vue-next'
 import { computed } from 'vue'
+import { t } from '../i18n'
+import { inferArtifactRolls } from '../data/artifact-rolls'
 const props = defineProps<{ artifact: Artifact; compact?: boolean }>()
+const rolls = computed(() => inferArtifactRolls(props.artifact))
+const upgradeCounts = computed(() => rolls.value.map((rolls) => rolls.length ? rolls.length - 1 : null))
 const mainStat = computed(() =>
   artifactMainStat(props.artifact.rarity, props.artifact.level, props.artifact.mainStatKey),
 )
@@ -34,10 +38,20 @@ const mainStat = computed(() =>
     <div class="artifact-content">
       <strong class="set-name">{{ gameName('sets', artifact.setKey) }}</strong>
       <dl>
-        <template v-for="sub in artifact.substats" :key="sub.key"
-          ><dt>{{ statName(sub.key) }}</dt>
+        <template v-for="(sub, index) in artifact.substats" :key="sub.key"
+          ><dt>
+            <span class="artifact-substat-count" :title="t('artifactRollCountHint')">{{ upgradeCounts[index] === null ? '?' : upgradeCounts[index] || '' }}</span>
+            <span class="artifact-substat-name">{{ statName(sub.key) }}</span>
+          </dt>
           <dd>+{{ formatSub(sub.key, sub.value) }}</dd></template
         >
+        <template v-for="sub in artifact.unactivatedSubstats" :key="sub.key">
+          <dt class="artifact-unactivated-stat" :title="t('artifactUnactivatedHint')">
+            <span class="artifact-substat-count" aria-hidden="true"></span>
+            <span class="artifact-substat-name">{{ statName(sub.key) }}</span>
+          </dt>
+          <dd class="artifact-unactivated-stat" :title="t('artifactUnactivatedHint')">+{{ formatSub(sub.key, sub.value) }}</dd>
+        </template>
       </dl>
       <footer>
         <span>{{ artifact.location ? gameName('characters', artifact.location) : '未装备' }}</span

@@ -76,6 +76,17 @@ function escape() {
 }
 
 describe('artifact filters and views', () => {
+  it('shows supplied unactivated substats as muted rows without roll bars', async () => {
+    const artifacts = inventoryFixture(1).artifacts
+    artifacts[0]!.unactivatedSubstats = [{ key: 'atk', value: 19 }]
+    await mountPage(artifacts)
+    const hidden = document.querySelector('.relic-card-substats .artifact-unactivated-stat')!
+    expect(hidden.textContent).toContain('攻击')
+    expect(hidden.textContent).toContain('19')
+    expect(hidden.getAttribute('title')).toContain('未激活')
+    expect(hidden.querySelector('.roll-bars')).toBeNull()
+    expect(document.querySelectorAll('.artifact-unactivated-stat')).toHaveLength(1)
+  })
   it('retains advanced conditions after closing and shows only their category count on More', async () => {
     await mountPage()
     button('更多筛选条件').click()

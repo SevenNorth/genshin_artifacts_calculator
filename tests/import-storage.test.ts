@@ -6,6 +6,7 @@ import { defaultConfig, type Workspace } from '../src/domain/types'
 import { inventoryFixture } from './fixtures'
 import { parseBackup } from '../src/domain/backup'
 import { solve } from '../src/domain/solver'
+import { computeStats } from '@gdt/game-data/stats'
 import { randomUUID } from '../src/utils/randomUUID'
 
 const getRandomValues = globalThis.crypto.getRandomValues.bind(globalThis.crypto)
@@ -46,6 +47,40 @@ describe('local IDs', () => {
   })
 })
 describe('GOOD / Leyline import', () => {
+  it('retains explicitly supplied unactivated substats without adding them to the current panel or search', () => {
+    const raw = inventoryFixture(1)
+    const baseline = solve(raw, { ...defaultConfig(), setMode: 'any', characterKey: 'RaidenShogun', weaponId: 'w0' })
+    raw.artifacts[0]!.unactivatedSubstats = [{ key: 'atk', value: 19 }]
+    const snapshot = createSnapshot(raw, 'synthetic-hidden.json')
+    expect(snapshot.inventory.artifacts[0]!.unactivatedSubstats).toEqual([{ key: 'atk', value: 19 }])
+    expect(snapshot.warnings).toEqual([])
+    const withoutHidden = raw.artifacts.map(({ unactivatedSubstats: _, ...artifact }) => artifact)
+    expect(computeStats(raw.characters[0]!, raw.weapons[0]!, raw.artifacts)).toEqual(
+      computeStats(raw.characters[0]!, raw.weapons[0]!, withoutHidden),
+    )
+    expect(solve(raw, { ...defaultConfig(), setMode: 'any', characterKey: 'RaidenShogun', weaponId: 'w0' }).results).toEqual(baseline.results)
+    const backup = parseBackup({
+      app: 'genshin_artifacts_calculator', version: 1, snapshots: [snapshot], saved: [],
+      activeId: snapshot.id, config: defaultConfig(),
+    })
+    expect(backup.snapshots[0]!.inventory.artifacts[0]!.unactivatedSubstats).toEqual([{ key: 'atk', value: 19 }])
+  })
+  it('validates hidden keys, values, duplicates and the combined four-line limit', () => {
+    const artifact = inventoryFixture(1).artifacts[0]!
+    for (const hidden of [
+      [{ key: 'unknown', value: 1 }],
+      [{ key: 'hp', value: 299 }],
+      [{ key: 'critDMG_', value: 7.8 }],
+      [{ key: 'atk', value: -1 }],
+      [{ key: 'atk', value: NaN }],
+      [{ key: 'atk', value: 19 }, { key: 'def', value: 23 }],
+      'invalid',
+    ]) {
+      const parsed = parseInventory({ artifacts: [artifact, { ...artifact, unactivatedSubstats: hidden }] })
+      expect(parsed.inventory.artifacts).toHaveLength(1)
+      expect(parsed.warnings.join()).toContain('1 条记录')
+    }
+  })
   it('accepts Leyline extras while retaining the original data for export', () => {
     const raw = {
       format: 'GOOD',
@@ -90,6 +125,28 @@ describe('GOOD / Leyline import', () => {
   })
 })
 describe('IndexedDB workspace persistence', () => {
+  it('recovers hidden substats from legacy raw snapshots without changing active stats or mismatched instances', async () => {
+    const raw = inventoryFixture(1)
+    raw.artifacts[0]!.unactivatedSubstats = [{ key: 'atk', value: 19 }]
+    raw.artifacts[1]!.unactivatedSubstats = [{ key: 'def', value: 23 }]
+    const snapshot = createSnapshot(raw, 'synthetic-legacy-hidden.json')
+    delete snapshot.inventory.artifacts[0]!.unactivatedSubstats
+    delete snapshot.inventory.artifacts[1]!.unactivatedSubstats
+    snapshot.inventory.artifacts[1]!.level = 16
+    const data: Workspace = {
+      version: 1, snapshots: [snapshot], activeId: snapshot.id,
+      config: defaultConfig(), saved: [], theme: 'light',
+    }
+    await saveWorkspace(data)
+    const loaded = (await loadWorkspace())!
+    const recovered = loaded.snapshots[0]!.inventory.artifacts
+    expect(recovered[0]!.unactivatedSubstats).toEqual([{ key: 'atk', value: 19 }])
+    expect(recovered[0]!.substats).toEqual(snapshot.inventory.artifacts[0]!.substats)
+    expect(recovered[1]!.unactivatedSubstats).toBeUndefined()
+    expect(loaded.snapshots[0]!.raw).toEqual(raw)
+    await saveWorkspace(loaded)
+    expect(await loadWorkspace()).toEqual(loaded)
+  })
   it('drops legacy search deadlines from local and backup configurations while preserving inventory and saved builds', async () => {
     const snapshot = createSnapshot(inventoryFixture(1), 'legacy.json')
     const config = {

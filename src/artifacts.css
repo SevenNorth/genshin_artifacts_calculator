@@ -386,14 +386,14 @@ main:has(> .relic-page) {
   margin: 0;
 }
 .relic-card-substats > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
   align-items: center;
   gap: 7px;
   min-block-size: 21px;
   font-size: 14px;
 }
 .relic-card-substats dt {
-  margin-inline-end: auto;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -403,10 +403,11 @@ main:has(> .relic-page) {
   margin: 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: right;
   flex: none;
 }
 .relic-card-substats .roll-bars {
-  flex: none;
+  width: 28px;
 }
 .relic-card-set {
   display: flex;
@@ -758,6 +759,12 @@ main:has(> .relic-page) {
 }
 .relic-detail-layout .relic-card-substats .roll-bars i {
   width: 6px;
+}
+.relic-detail-layout .relic-card-substats > div {
+  grid-template-columns: minmax(0, 1fr) auto 38px;
+}
+.relic-detail-layout .relic-card-substats .roll-bars {
+  width: 38px;
 }
 .relic-detail-layout .relic-card-owner {
   font-size: 15px;

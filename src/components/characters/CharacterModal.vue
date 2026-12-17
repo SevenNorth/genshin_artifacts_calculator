@@ -203,7 +203,10 @@ const pieces = computed(() =>
     return {
       ...piece,
       name: pieceName(piece),
-      lines: piece.substats.map((s, i) => ({ ...s, rolls: rolls[i] ?? [] })),
+      lines: piece.substats.map((s, i) => {
+        const inferred = rolls[i] ?? []
+        return { ...s, rolls: inferred, upgradeCount: inferred.length ? inferred.length - 1 : null }
+      }),
       ...pieceScores(piece, artifactCV(piece), artifactRV(piece)),
     }
   }),
@@ -480,10 +483,11 @@ const tipName = computed(
                     </span>
                     <span class="character-artifact-subs">
                       <span v-for="s in piece.lines" :key="s.key">
-                        <span>{{ shortStat(s.key) }}</span>
+                        <span class="artifact-substat-count" :title="t('artifactRollCountHint')">{{ s.upgradeCount === null ? '?' : s.upgradeCount || '' }}</span>
+                        <span class="artifact-substat-name">{{ shortStat(s.key) }}</span>
                         <b>{{ formatSub(s.key, s.value) }}</b>
                         <span class="roll-bars" aria-hidden="true">
-                          <i v-for="(roll, j) in s.rolls" :key="j" :data-quality="roll.quality" />
+                          <i v-for="(roll, j) in s.rolls.slice(1)" :key="j" :data-quality="roll.quality" />
                         </span>
                       </span>
                     </span>

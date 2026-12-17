@@ -1,4 +1,5 @@
 import type { Workspace } from '../domain/types'
+import { restoreUnactivatedSubstats } from '../domain/import'
 const DB = 'genshin-artifacts-calculator'
 let opening: Promise<IDBDatabase> | undefined
 function open(): Promise<IDBDatabase> {
@@ -31,6 +32,8 @@ export async function loadWorkspace(): Promise<Workspace | undefined> {
       try {
         const workspace = req.result as Workspace | undefined
         if (workspace?.version === 1) {
+          // 可选展示字段从原始内容校验后补回，下次正常保存时写回，无需升级数据库。
+          for (const snapshot of workspace.snapshots) restoreUnactivatedSubstats(snapshot)
           // 只移除废弃字段，结构版本和原有快照、收藏不变；下次保存时写回。
           for (const config of [
             workspace.config,

@@ -54,6 +54,50 @@ function phaseValid(level: number, ascension: number): boolean {
     level >= [1, 20, 40, 50, 60, 70, 80][ascension]!
   )
 }
+function parseSubstats(raw: unknown, mainStatKey: string, seen: Set<string>): Artifact['substats'] | null {
+  if (!Array.isArray(raw) || raw.length > 4) return null
+  const stats: Artifact['substats'] = []
+  for (const stat of raw) {
+    if (object(stat) && (stat.key === '' || stat.key === undefined) && (stat.value === 0 || stat.value === undefined))
+      continue
+    if (
+      !object(stat) || !key(stat.key) || !SUBS.has(stat.key) || stat.key === mainStatKey ||
+      seen.has(stat.key) || typeof stat.value !== 'number' || !Number.isFinite(stat.value) ||
+      stat.value < 0 || stat.value > 10000
+    ) return null
+    seen.add(stat.key)
+    stats.push({ key: stat.key, value: stat.value })
+  }
+  return stats
+}
+
+/** 从原始导出补回旧库存未保存的可选字段，不改写已激活词条或装备身份。 */
+export function restoreUnactivatedSubstats(snapshot: Snapshot): void {
+  const rows = snapshot.raw.artifacts
+  if (!Array.isArray(rows)) return
+  for (const artifact of snapshot.inventory.artifacts) {
+    if (artifact.unactivatedSubstats !== undefined || !/^a\d+$/.test(artifact.id)) continue
+    const raw = rows[Number(artifact.id.slice(1))]
+    if (!object(raw) || raw.unactivatedSubstats === undefined) continue
+    if (
+      raw.setKey !== artifact.setKey || raw.slotKey !== artifact.slotKey ||
+      raw.rarity !== artifact.rarity || raw.level !== artifact.level ||
+      raw.mainStatKey !== artifact.mainStatKey
+    ) continue
+    const seen = new Set<string>()
+    const active = parseSubstats(raw.substats, artifact.mainStatKey, seen)
+    if (!active || active.length !== artifact.substats.length ||
+      active.some((stat, index) => stat.key !== artifact.substats[index]!.key || stat.value !== artifact.substats[index]!.value))
+      continue
+    const hidden = parseSubstats(raw.unactivatedSubstats, artifact.mainStatKey, seen)
+    if (!hidden || active.length + hidden.length > 4) {
+      const warning = '部分圣遗物的未激活词条格式无效，未补回；已激活词条保持不变。'
+      if (!snapshot.warnings.includes(warning)) snapshot.warnings.push(warning)
+      continue
+    }
+    artifact.unactivatedSubstats = hidden
+  }
+}
 export function parseInventory(raw: unknown): { inventory: Inventory; warnings: string[] } {
   if (!object(raw)) throw new Error('文件内容必须是 JSON 对象。')
   if (!['characters', 'weapons', 'artifacts'].some((k) => Array.isArray(raw[k])))
@@ -88,31 +132,14 @@ export function parseInventory(raw: unknown): { inventory: Inventory; warnings: 
           invalid++
           return
         }
-        const substats: Artifact['substats'] = []
         const seen = new Set<string>()
-        for (const s of v.substats) {
-          if (
-            object(s) &&
-            (s.key === '' || s.key === undefined) &&
-            (s.value === 0 || s.value === undefined)
-          )
-            continue
-          if (
-            !object(s) ||
-            !key(s.key) ||
-            !SUBS.has(s.key) ||
-            s.key === mainStatKey ||
-            seen.has(s.key) ||
-            typeof s.value !== 'number' ||
-            !Number.isFinite(s.value) ||
-            s.value < 0 ||
-            s.value > 10000
-          ) {
-            invalid++
-            return
-          }
-          seen.add(s.key)
-          substats.push({ key: s.key, value: s.value })
+        const substats = parseSubstats(v.substats, mainStatKey, seen)
+        const unactivatedSubstats = v.unactivatedSubstats === undefined
+          ? undefined
+          : parseSubstats(v.unactivatedSubstats, mainStatKey, seen)
+        if (!substats || unactivatedSubstats === null || substats.length + (unactivatedSubstats?.length ?? 0) > 4) {
+          invalid++
+          return
         }
         inventory.artifacts.push({
           id: `a${i}`,
@@ -122,6 +149,7 @@ export function parseInventory(raw: unknown): { inventory: Inventory; warnings: 
           level,
           mainStatKey,
           substats,
+          ...(unactivatedSubstats === undefined ? {} : { unactivatedSubstats }),
           location: location(v.location),
           lock: v.lock === true,
         })

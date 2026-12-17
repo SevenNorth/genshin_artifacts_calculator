@@ -11,6 +11,7 @@ import GameIcon from '../GameIcon.vue'
 const props = defineProps<{ row: ArtifactRow; still?: boolean }>()
 defineEmits<{ open: [id: string] }>()
 const rolls = computed(() => inferArtifactRolls(props.row.artifact))
+const upgradeCounts = computed(() => rolls.value.map((rolls) => rolls.length ? rolls.length - 1 : null))
 </script>
 
 <template>
@@ -45,11 +46,26 @@ const rolls = computed(() => inferArtifactRolls(props.row.artifact))
     </div>
     <dl class="relic-card-substats">
       <div v-for="(stat, index) in row.artifact.substats" :key="stat.key">
-        <dt>{{ shortStat(stat.key) }}</dt>
+        <dt>
+          <span class="artifact-substat-count" :title="t('artifactRollCountHint')">{{ upgradeCounts[index] === null ? '?' : upgradeCounts[index] || '' }}</span>
+          <span class="artifact-substat-name">{{ shortStat(stat.key) }}</span>
+        </dt>
         <dd>{{ formatArtifactValue(stat.key, stat.value) }}</dd>
         <span class="roll-bars" aria-hidden="true"
-          ><i v-for="(roll, n) in rolls[index]" :key="n" :data-quality="roll.quality"
+          ><i v-for="(roll, n) in rolls[index]?.slice(1)" :key="n" :data-quality="roll.quality"
         /></span>
+      </div>
+      <div
+        v-for="stat in row.artifact.unactivatedSubstats"
+        :key="stat.key"
+        class="artifact-unactivated-stat"
+        :title="t('artifactUnactivatedHint')"
+      >
+        <dt>
+          <span class="artifact-substat-count" aria-hidden="true"></span>
+          <span class="artifact-substat-name">{{ shortStat(stat.key) }}</span>
+        </dt>
+        <dd>{{ formatArtifactValue(stat.key, stat.value) }}</dd>
       </div>
     </dl>
     <div class="relic-card-set">

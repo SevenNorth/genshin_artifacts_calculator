@@ -915,6 +915,10 @@ td {
 .empty-state > svg {
   color: #a5b4fc;
 }
+.artifact-unactivated-stat,
+.artifact-content .artifact-unactivated-stat {
+  color: color-mix(in srgb, var(--muted) 55%, var(--surface));
+}
 .empty-state h2,
 .empty-state h3 {
   color: var(--ink);
@@ -1155,6 +1159,40 @@ td {
   align-content: start;
   gap: 4px;
   font-size: 0.75rem;
+}
+.artifact-content dt,
+.relic-card-substats dt {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+  min-width: 0;
+}
+.artifact-substat-count {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.artifact-substat-count:not(:empty) {
+  background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+  color: var(--accent);
+  font-weight: 700;
+}
+.artifact-substat-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artifact-content dd {
+  text-align: right;
 }
 .artifact-content footer {
   border-top: 1px solid var(--line);
