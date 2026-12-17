@@ -150,6 +150,8 @@ main:has(> .optimizer-workspace) {
   padding: 4px;
   border: 0;
   border-radius: 0;
+  outline: none;
+  box-shadow: none;
   text-align: center;
   font-size: 1rem;
   line-height: 1.25;
@@ -157,17 +159,21 @@ main:has(> .optimizer-workspace) {
   -webkit-user-select: text;
   user-select: text;
 }
-.optimizer-number-field:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.optimizer-number-field:has(:focus-visible),
+.optimizer-bound-field:has(:focus-visible) {
+  border-color: var(--accent);
 }
 .optimizer-number-step {
   display: grid;
   place-items: center;
-  width: 32px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   min-height: 38px;
   padding: 0;
   border: 0;
+  border-radius: 0;
+  outline: none;
   background: transparent;
   color: var(--muted);
 }
@@ -177,6 +183,147 @@ main:has(> .optimizer-workspace) {
 }
 .optimizer-number-step:disabled {
   opacity: 0.4;
+}
+.optimizer-bound-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.optimizer-config .optimizer-bound-field input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 1px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.optimizer-config .optimizer-bound-step {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--muted);
+}
+.optimizer-number-step:first-of-type,
+.optimizer-config .optimizer-bound-step:first-of-type {
+  border-radius: 5px 0 0 5px;
+}
+.optimizer-number-step:last-of-type,
+.optimizer-config .optimizer-bound-step:last-of-type {
+  border-radius: 0 5px 5px 0;
+}
+.optimizer-bound-step:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.optimizer-bound-step:disabled {
+  opacity: 0.35;
+}
+.optimizer-panel-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.optimizer-panel-column {
+  padding: 12px;
+  min-width: 0;
+}
+.optimizer-panel-column + .optimizer-panel-column {
+  border-left: 1px solid var(--line);
+}
+.optimizer-panel-goal {
+  background: var(--sunken);
+}
+.optimizer-panel-column > strong {
+  display: block;
+  font-size: 0.94rem;
+}
+.optimizer-panel-caption {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-top: 3px;
+}
+.optimizer-panel-column dl {
+  margin: 10px 0 0;
+}
+.optimizer-panel-column dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 5px 0;
+  font-size: 0.86rem;
+}
+.optimizer-panel-column dt {
+  color: var(--muted);
+}
+.optimizer-panel-column dd {
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.optimizer-panel-column dd.has-target {
+  color: var(--accent);
+  font-weight: 600;
+}
+.optimizer-target-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 12px;
+}
+.optimizer-target-heading > span {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+.optimizer-ranking-settings {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.optimizer-config .optimizer-ranking-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.optimizer-config .optimizer-near-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--sunken);
+  line-height: 1.5;
+}
+.optimizer-near-option input {
+  flex-shrink: 0;
+  margin-top: 4px;
 }
 .optimizer-count-input[aria-invalid='true'] {
   color: var(--warning);

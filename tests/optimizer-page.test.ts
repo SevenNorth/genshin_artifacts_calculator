@@ -14,7 +14,7 @@ import {
   type Inventory,
 } from '../src/domain/types'
 import { inventoryFixture } from './fixtures'
-import { gameName } from '../src/data/game'
+import { gameName, panel, formatMetric } from '../src/data/game'
 
 vi.mock('../src/storage/db', () => ({
   saveWorkspace: vi.fn().mockResolvedValue(undefined),
@@ -104,6 +104,75 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
+  it('compares the character and weapon panel with editable target ranges using number fields', async () => {
+    const { store, snapshot } = await mountPage()
+    button('2 配装条件').click()
+    await settle()
+    const expected = panel(snapshot.inventory.characters[0]!, snapshot.inventory.weapons[0]!, [])
+    const columns = document.querySelectorAll('.optimizer-panel-column')
+    expect(columns[0]!.textContent).toContain(formatMetric('atk', expected.atk))
+    expect(columns[0]!.querySelectorAll('dt')).toHaveLength(7)
+    expect(columns[0]!.textContent).toContain('雷伤加成')
+    expect(columns[0]!.textContent).not.toContain('火伤加成')
+    expect(columns[1]!.textContent).toContain('70.0% ～ 90.0%')
+    const input = document.querySelector<HTMLInputElement>('[aria-label="暴击率下限"]')!
+    expect(input.getAttribute('role')).toBe('spinbutton')
+    input.value = '75.5'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('blur'))
+    await settle()
+    expect(store.data.config.targets[0]!.min).toBe(75.5)
+    expect(columns[1]!.textContent).toContain('75.5% ～ 90.0%')
+    input.value = ''
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('blur'))
+    await settle()
+    expect(store.data.config.targets[0]!.min).toBeNull()
+    expect(columns[1]!.textContent).toContain('≤ 90.0%')
+    store.data.config.targets[0]!.max = null
+    store.data.config.targets.push({ key: 'atk', min: 2000, max: null })
+    store.data.config.weaponId = ''
+    await settle()
+    expect(columns[1]!.textContent).toContain('≥ 2,000')
+    expect(columns[0]!.textContent).toContain(
+      formatMetric('atk', panel(snapshot.inventory.characters[0]!, null, []).atk),
+    )
+    const level = document.querySelector<HTMLInputElement>('[aria-label="最低等级"]')!
+    expect(level.getAttribute('role')).toBe('spinbutton')
+    document
+      .querySelector<HTMLButtonElement>('[aria-label="增加最低等级"]')!
+      .dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerType: 'mouse',
+          pointerId: 1,
+          button: 0,
+          bubbles: true,
+        }),
+      )
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1 }))
+    await settle()
+    expect(store.data.config.minLevel).toBe(1)
+  })
+  it('caps new conditions at five and blocks legacy configurations with extra conditions without discarding them', async () => {
+    const { store } = await mountPage()
+    button('2 配装条件').click()
+    await settle()
+    for (let i = 0; i < 3; i++) {
+      button('添加属性目标').click()
+      await settle()
+    }
+    expect(store.data.config.targets).toHaveLength(5)
+    expect(button('已达 5 条上限').disabled).toBe(true)
+    store.data.config.targets.push({ key: 'healing', min: 10, max: null })
+    await run()
+    expect(SearchWorker.instances).toHaveLength(0)
+    expect(store.data.config.targets).toHaveLength(6)
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('最多同时设置 5 条')
+    document.querySelector<HTMLButtonElement>('[aria-label="删除治疗加成目标"]')!.click()
+    await settle()
+    await run()
+    expect(SearchWorker.instances).toHaveLength(1)
+  })
   it('orders set modes with loose pieces last and resets only the chosen main-stat slot', async () => {
     const { store } = await mountPage()
     button('2 配装条件').click()

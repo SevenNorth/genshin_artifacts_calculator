@@ -9,6 +9,7 @@ import {
 import { characterInfo, weaponInfo } from '@gdt/game-data/catalog'
 import {
   METRICS,
+  MAX_TARGETS,
   SLOTS,
   type Artifact,
   type BuildResult,
@@ -191,6 +192,8 @@ export function solve(
   onProgress?: (r: SearchReport) => void,
   now: () => number = () => performance.now(),
 ): SearchReport {
+  if (config.targets.length > MAX_TARGETS)
+    throw new Error('最多同时设置 5 条属性条件，请移除多余条件。')
   const { character, weapon } = validateConfig(inventory, config)
   const start = now()
   const pools = filterPool(inventory, config)

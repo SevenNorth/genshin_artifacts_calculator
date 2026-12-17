@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { Plus, X, RotateCcw } from 'lucide-vue-next'
+import { RotateCcw } from 'lucide-vue-next'
 import { filterPool, validateConfigStep } from '../../domain/solver'
-import { METRICS, SLOTS, type Inventory, type SearchConfig } from '../../domain/types'
-import { gameName, mainOptions, metricNames, slotNames, statName } from '../../data/game'
+import { MAX_TARGETS, SLOTS, type Inventory, type SearchConfig } from '../../domain/types'
+import { gameName, mainOptions, slotNames, statName } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
 import OptimizerEquipment from './OptimizerEquipment.vue'
 import OptimizerSetPicker from './OptimizerSetPicker.vue'
+import OptimizerTargets from './OptimizerTargets.vue'
+import OptimizerNumberField from './OptimizerNumberField.vue'
 import { Separator } from '../ui/separator'
 
 const props = defineProps<{
@@ -52,6 +54,8 @@ async function submit() {
   if (props.running) return
   for (let index = 0; index < 4; index++) {
     try {
+      if (index === 2 && props.config.targets.length > MAX_TARGETS)
+        throw new Error('最多同时设置 5 条属性条件，请移除多余条件。')
       validateConfigStep(props.inventory, props.config, index)
     } catch (cause) {
       await showError(index, cause)
@@ -61,14 +65,6 @@ async function submit() {
   error.value = ''
   failedStep.value = undefined
   emit('run')
-}
-function numberValue(event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  return value === '' ? null : Number(value)
-}
-function addTarget() {
-  const key = METRICS.find((key) => !props.config.targets.some((t) => t.key === key))
-  if (key) props.config.targets.push({ key, min: null, max: null })
 }
 function toggleMain(slot: 'sands' | 'goblet' | 'circlet', key: string) {
   const selected = props.config.mains[slot]
@@ -182,95 +178,7 @@ defineExpose({ reset })
           </fieldset>
           <fieldset class="config-section optimizer-condition-panel" data-config-group="2">
             <legend>最终面板属性目标</legend>
-            <p class="field-note">百分比直接填数值，如充能 180。留空表示不限制。</p>
-            <div class="target-header">
-              <span>属性</span><span>下限</span><span>上限</span><span></span>
-            </div>
-            <div v-for="(target, index) in config.targets" :key="index" class="target-row">
-              <label :for="`target-${index}`" class="visually-hidden"
-                >第 {{ index + 1 }} 项属性</label
-              >
-              <UiSelect
-                :id="`target-${index}`"
-                v-model="target.key"
-                :options="
-                  METRICS.map((key) => ({
-                    value: key,
-                    label: metricNames[key],
-                    disabled: config.targets.some((t, i) => i !== index && t.key === key),
-                  }))
-                "
-              />
-              <label :for="`min-${index}`" class="visually-hidden"
-                >{{ metricNames[target.key] }}下限</label
-              >
-              <input
-                :id="`min-${index}`"
-                type="number"
-                min="0"
-                step="any"
-                placeholder="不限"
-                :value="target.min ?? ''"
-                @input="target.min = numberValue($event)"
-              />
-              <label :for="`max-${index}`" class="visually-hidden"
-                >{{ metricNames[target.key] }}上限</label
-              >
-              <input
-                :id="`max-${index}`"
-                type="number"
-                min="0"
-                step="any"
-                placeholder="不限"
-                :value="target.max ?? ''"
-                @input="target.max = numberValue($event)"
-              />
-              <button
-                type="button"
-                class="icon-button"
-                :aria-label="`删除${metricNames[target.key]}目标`"
-                @click="config.targets.splice(index, 1)"
-              >
-                <X :size="15" />
-              </button>
-            </div>
-            <button
-              type="button"
-              class="add-target"
-              :disabled="config.targets.length >= METRICS.length"
-              @click="addTarget"
-            >
-              <Plus :size="15" />添加属性目标
-            </button>
-            <label for="search-sort">达标后优先优化</label>
-            <div class="sort-fields">
-              <UiSelect
-                id="search-sort"
-                v-model="config.sortBy"
-                :options="[
-                  { value: 'expectation', label: '攻击 × 双暴期望' },
-                  ...METRICS.map((key) => ({ value: key, label: metricNames[key] })),
-                ]"
-              />
-              <UiSelect
-                id="search-direction"
-                v-model="config.direction"
-                aria-label="优化方向"
-                :options="[
-                  { value: 'desc', label: '越高越好' },
-                  { value: 'asc', label: '越低越好' },
-                ]"
-              />
-            </div>
-            <label class="checkbox-line"
-              ><input
-                v-model="config.includeNear"
-                type="checkbox"
-              />达标方案不足时，用接近目标的方案补齐</label
-            >
-            <p class="field-note">
-              接近度按各属性相对缺口之和计算，套装、主词条和库存范围始终严格满足。
-            </p>
+            <OptimizerTargets :config="config" :inventory="inventory" />
           </fieldset>
           <fieldset class="config-section optimizer-condition-panel" data-config-group="3">
             <legend>圣遗物库存范围</legend>
@@ -288,23 +196,23 @@ defineExpose({ reset })
             </div>
             <div class="two-fields">
               <div>
-                <label for="min-level">最低等级</label
-                ><input
+                <label for="min-level">最低等级</label>
+                <OptimizerNumberField
                   id="min-level"
-                  v-model.number="config.minLevel"
-                  type="number"
-                  min="0"
-                  max="20"
+                  :model-value="Number.isFinite(config.minLevel) ? config.minLevel : null"
+                  label="最低等级"
+                  :max="20"
+                  @update:model-value="config.minLevel = $event ?? NaN"
                 />
               </div>
               <div>
-                <label for="max-level">最高等级</label
-                ><input
+                <label for="max-level">最高等级</label>
+                <OptimizerNumberField
                   id="max-level"
-                  v-model.number="config.maxLevel"
-                  type="number"
-                  min="0"
-                  max="20"
+                  :model-value="Number.isFinite(config.maxLevel) ? config.maxLevel : null"
+                  label="最高等级"
+                  :max="20"
+                  @update:model-value="config.maxLevel = $event ?? NaN"
                 />
               </div>
             </div>

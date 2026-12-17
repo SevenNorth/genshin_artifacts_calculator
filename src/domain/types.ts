@@ -42,6 +42,7 @@ export interface Snapshot {
   raw: Record<string, unknown>
   warnings: string[]
 }
+export const MAX_TARGETS = 5
 export const METRICS = [
   'hp',
   'atk',

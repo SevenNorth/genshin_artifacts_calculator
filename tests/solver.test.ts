@@ -6,6 +6,7 @@ import {
   type Artifact,
   type BuildResult,
   type Inventory,
+  type Metric,
   type Panel,
   type SearchConfig,
 } from '../src/domain/types'
@@ -61,6 +62,15 @@ function bruteForce(inventory: Inventory, c: SearchConfig): BuildResult[] {
   return all.sort((a, b) => compareBuilds(a, b, c)).slice(0, c.count)
 }
 describe('full-pool optimizer', () => {
+  it('rejects searches with more than five conditions at the worker calculation boundary', () => {
+    const c = config()
+    c.targets = (['hp', 'atk', 'def', 'em', 'critRate', 'er'] as Metric[]).map((key) => ({
+      key,
+      min: null,
+      max: null,
+    }))
+    expect(() => solve(inventoryFixture(), c)).toThrow('最多同时设置 5 条')
+  })
   for (const mode of ['any', 'four', 'twoTwo'] as const)
     for (const direction of ['asc', 'desc'] as const) {
       it(`agrees with exhaustive official-formula search: ${mode}, ${direction}`, () => {
