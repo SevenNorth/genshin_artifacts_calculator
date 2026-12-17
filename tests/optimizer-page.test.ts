@@ -160,19 +160,40 @@ describe('optimizer configuration and search lifecycle', () => {
     expect(comparison.querySelector('[data-metric="atk"] td')?.textContent).toBe(
       formatMetric('atk', panel(snapshot.inventory.characters[0]!, null, []).atk),
     )
-    const level = document.querySelector<HTMLInputElement>('[aria-label="最低等级"]')!
-    expect(level.getAttribute('role')).toBe('spinbutton')
-    document.querySelector<HTMLButtonElement>('[aria-label="增加最低等级"]')!.dispatchEvent(
-      new PointerEvent('pointerdown', {
-        pointerType: 'mouse',
-        pointerId: 1,
-        button: 0,
-        bubbles: true,
-      }),
+    const level = document.querySelector<HTMLElement>('[role="slider"][aria-label="最低等级"]')!
+    const maximum = document.querySelector<HTMLElement>('[role="slider"][aria-label="最高等级"]')!
+    expect(level.getAttribute('aria-valuemin')).toBe('0')
+    expect(maximum.getAttribute('aria-valuemax')).toBe('20')
+    maximum.focus()
+    for (let i = 0; i < 2; i++) {
+      maximum.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true }),
+      )
+      await settle()
+    }
+    expect([store.data.config.minLevel, store.data.config.maxLevel]).toEqual([0, 0])
+    maximum.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
     )
-    window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1 }))
+    await settle()
+    expect(store.data.config.maxLevel).toBe(20)
+    level.focus()
+    level.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    )
     await settle()
     expect(store.data.config.minLevel).toBe(1)
+    maximum.focus()
+    maximum.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(store.data.config.maxLevel).toBe(19)
+    expect(level.getAttribute('aria-valuenow')).toBe('1')
+    expect(maximum.getAttribute('aria-valuenow')).toBe('19')
+    expect(
+      document.querySelector('.optimizer-candidate-counts [data-slot="flower"] b')?.textContent,
+    ).toBe('0')
   })
   it('caps new conditions at five and blocks legacy configurations with extra conditions without discarding them', async () => {
     const { store } = await mountPage()

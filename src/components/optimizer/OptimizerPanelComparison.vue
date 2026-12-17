@@ -41,6 +41,11 @@ function range(key: Metric) {
 <template>
   <p v-if="baseline.error" class="error-message" role="status">{{ baseline.error }}</p>
   <table class="optimizer-panel-comparison" aria-label="基础面板与目标范围对照">
+    <colgroup>
+      <col style="width: 28%" />
+      <col style="width: 30%" />
+      <col style="width: 42%" />
+    </colgroup>
     <thead>
       <tr>
         <th scope="col">属性</th>
@@ -56,5 +61,4 @@ function range(key: Metric) {
       </tr>
     </tbody>
   </table>
-  <p class="field-note">角色与武器数值未包含圣遗物；目标范围仅表示条件，实际面板以计算结果为准。</p>
 </template>

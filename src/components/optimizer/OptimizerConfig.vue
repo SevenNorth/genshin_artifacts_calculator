@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { RotateCcw } from 'lucide-vue-next'
+import { SliderRoot, SliderTrack, SliderRange, SliderThumb } from 'reka-ui'
 import { filterPool, validateConfigStep } from '../../domain/solver'
 import { MAX_TARGETS, SLOTS, type Inventory, type SearchConfig } from '../../domain/types'
 import { gameName, mainOptions, slotNames, statName } from '../../data/game'
@@ -9,7 +10,6 @@ import OptimizerEquipment from './OptimizerEquipment.vue'
 import OptimizerSetPicker from './OptimizerSetPicker.vue'
 import OptimizerTargets from './OptimizerTargets.vue'
 import OptimizerPanelComparison from './OptimizerPanelComparison.vue'
-import OptimizerNumberField from './OptimizerNumberField.vue'
 import { Separator } from '../ui/separator'
 
 const props = defineProps<{
@@ -74,6 +74,11 @@ function toggleMain(slot: 'sands' | 'goblet' | 'circlet', key: string) {
   props.config.mains[slot] = selected.includes(key)
     ? selected.filter((value) => value !== key)
     : [...selected, key]
+}
+function updateLevels(values: number[] | undefined) {
+  if (!values) return
+  props.config.minLevel = values[0]!
+  props.config.maxLevel = values[1]!
 }
 function reset() {
   emit('reset')
@@ -216,26 +221,50 @@ defineExpose({ reset })
                   />
                 </div>
               </div>
-              <div class="optimizer-inventory-fields">
-                <div>
-                  <label for="min-level">最低等级</label>
-                  <OptimizerNumberField
-                    id="min-level"
-                    :model-value="Number.isFinite(config.minLevel) ? config.minLevel : null"
-                    label="最低等级"
-                    :max="20"
-                    @update:model-value="config.minLevel = $event ?? NaN"
-                  />
+              <div class="optimizer-level-range">
+                <div class="optimizer-level-range-heading">
+                  <span
+                    >最低等级 <output>{{ config.minLevel }}</output></span
+                  >
+                  <span
+                    >最高等级 <output>{{ config.maxLevel }}</output></span
+                  >
                 </div>
-                <div>
-                  <label for="max-level">最高等级</label>
-                  <OptimizerNumberField
-                    id="max-level"
-                    :model-value="Number.isFinite(config.maxLevel) ? config.maxLevel : null"
-                    label="最高等级"
-                    :max="20"
-                    @update:model-value="config.maxLevel = $event ?? NaN"
-                  />
+                <SliderRoot
+                  class="optimizer-level-slider"
+                  :model-value="[config.minLevel, config.maxLevel]"
+                  :min="0"
+                  :max="20"
+                  :step="1"
+                  :min-steps-between-thumbs="0"
+                  thumb-alignment="overflow"
+                  @update:model-value="updateLevels"
+                >
+                  <SliderTrack class="optimizer-level-track"
+                    ><SliderRange class="optimizer-level-selection"
+                  /></SliderTrack>
+                  <span class="optimizer-level-marks" aria-hidden="true">
+                    <span
+                      v-for="level in 19"
+                      :key="level"
+                      class="optimizer-level-mark"
+                      :class="{
+                        major: level % 4 === 0,
+                        selected: level >= config.minLevel && level <= config.maxLevel,
+                      }"
+                      :style="{ left: `${level * 5}%` }"
+                    />
+                  </span>
+                  <SliderThumb class="optimizer-level-thumb" aria-label="最低等级" />
+                  <SliderThumb class="optimizer-level-thumb" aria-label="最高等级" />
+                </SliderRoot>
+                <div class="optimizer-level-mark-labels" aria-hidden="true">
+                  <span
+                    v-for="level in [4, 8, 12, 16]"
+                    :key="level"
+                    :style="{ left: `${level * 5}%` }"
+                    >{{ level }}</span
+                  >
                 </div>
               </div>
               <div
