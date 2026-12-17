@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ProgressRoot, ProgressIndicator } from 'reka-ui'
+import { ProgressRoot, ProgressIndicator, TooltipProvider } from 'reka-ui'
 import {
   type Metric,
   type SearchConfig,
@@ -8,7 +8,7 @@ import {
   type Snapshot,
 } from '../../domain/types'
 import { compareBuilds, rate } from '../../domain/solver'
-import { previewBuild, type BuildPreview } from '../../domain/build-preview'
+import { previewBuild, buildEquipmentKey, type BuildPreview } from '../../domain/build-preview'
 import OptimizerResultRow from './OptimizerResultRow.vue'
 
 const props = defineProps<{
@@ -21,6 +21,8 @@ const props = defineProps<{
   direction: 'asc' | 'desc'
   showWeapon: boolean
   showCharacter: boolean
+  savedBuildKeys: ReadonlySet<string>
+  savingBuildKeys: ReadonlySet<string>
 }>()
 const emit = defineEmits<{ save: [build: BuildPreview]; previewError: [message: string] }>()
 const previewWeaponId = defineModel<string>('previewWeaponId', { required: true })
@@ -108,6 +110,7 @@ watch(() => previews.value.error, (message) => emit('previewError', message), { 
 </script>
 <template>
   <section class="optimizer-result-view">
+    <TooltipProvider :delay-duration="200">
     <div v-if="running" class="optimizer-search-loading">
       <ProgressRoot
         :model-value="searchProgress"
@@ -138,6 +141,8 @@ watch(() => previews.value.error, (message) => emit('previewError', message), { 
         :show-weapon="showWeapon"
         :show-character="showCharacter"
         :is-preview="isPreview"
+        :is-saving="savingBuildKeys.has(buildEquipmentKey(snapshot!.id, build.config, build.result.ids))"
+        :is-saved="savedBuildKeys.has(buildEquipmentKey(snapshot!.id, build.config, build.result.ids)) && !savingBuildKeys.has(buildEquipmentKey(snapshot!.id, build.config, build.result.ids))"
         @save="$emit('save', $event)"
       />
       <div
@@ -161,5 +166,6 @@ watch(() => previews.value.error, (message) => emit('previewError', message), { 
         下一页
       </button>
     </footer>
+    </TooltipProvider>
   </section>
 </template>

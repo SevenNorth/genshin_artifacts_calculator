@@ -69,8 +69,12 @@ export const useWorkspace = defineStore('workspace', () => {
   }
   async function saveBuild(build: SavedBuild) {
     data.value.saved.unshift(build)
-    await persist()
-    status.value = '方案已收藏到本地。'
+    try {
+      await persist()
+    } catch (cause) {
+      data.value.saved = data.value.saved.filter((saved) => saved.id !== build.id)
+      throw cause
+    }
   }
   async function restore(raw: unknown) {
     const restored = parseBackup(raw)

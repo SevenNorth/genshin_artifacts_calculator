@@ -23,6 +23,8 @@ import AppearanceButton from './components/AppearanceButton.vue'
 import { Button } from '@/components/ui/button'
 import { useWorkspace } from './stores/workspace'
 import { locale, t, type MessageKey } from './i18n'
+import { Toaster } from 'vue-sonner'
+import 'vue-sonner/style.css'
 const store = useWorkspace()
 const route = useRoute()
 const importDialog = ref<InstanceType<typeof ImportDialog>>()
@@ -190,4 +192,5 @@ function toggleSidebar() {
     </div>
   </div>
   <ImportDialog ref="importDialog" />
+  <Toaster :theme="store.data.theme" position="top-right" :duration="3000" close-button rich-colors />
 </template>

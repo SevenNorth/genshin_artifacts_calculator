@@ -10,6 +10,14 @@ export interface BuildPreview {
   rank: number
 }
 
+export function buildEquipmentKey(
+  snapshotId: string,
+  config: Pick<SearchConfig, 'characterKey' | 'weaponId'>,
+  artifactIds: readonly string[],
+): string {
+  return JSON.stringify([snapshotId, config.characterKey, config.weaponId, [...artifactIds].sort()])
+}
+
 export function previewBuild(
   result: BuildResult,
   character: Character,

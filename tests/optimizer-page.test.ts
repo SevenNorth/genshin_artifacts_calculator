@@ -15,6 +15,10 @@ import {
 } from '../src/domain/types'
 import { inventoryFixture } from './fixtures'
 import { gameName, panel, formatMetric } from '../src/data/game'
+import { toast } from 'vue-sonner'
+import { saveWorkspace } from '../src/storage/db'
+
+vi.mock('vue-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 vi.mock('../src/storage/db', () => ({
   saveWorkspace: vi.fn().mockResolvedValue(undefined),
@@ -41,6 +45,9 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   SearchWorker.instances = []
+  vi.mocked(toast.success).mockClear()
+  vi.mocked(toast.error).mockClear()
+  vi.mocked(saveWorkspace).mockReset().mockResolvedValue(undefined)
 })
 async function settle() {
   await nextTick()
@@ -673,6 +680,79 @@ describe('optimizer configuration and search lifecycle', () => {
 })
 
 describe('result rows and weapon preview', () => {
+  it('uses transient save feedback and tracks saved equipment only after persistence succeeds', async () => {
+    const { store, snapshot } = await mountPage()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', solve(payload.inventory, payload.config))
+    await settle()
+    const firstSave = () => document.querySelector<HTMLButtonElement>('.optimizer-save')!
+    let finishSave!: () => void
+    vi.mocked(saveWorkspace).mockImplementationOnce(() => new Promise<void>((resolve) => { finishSave = resolve }))
+    firstSave().click()
+    await settle()
+    expect(firstSave().textContent).toContain('收藏中')
+    expect(firstSave().disabled).toBe(true)
+    expect(toast.success).not.toHaveBeenCalled()
+    firstSave().click()
+    expect(store.data.saved).toHaveLength(1)
+    finishSave()
+    await settle()
+    expect(firstSave().textContent).toContain('已收藏')
+    expect(firstSave().disabled).toBe(true)
+    expect(store.status).toBe('')
+    expect(toast.success).toHaveBeenCalledWith('方案已收藏到本地。')
+    await choosePreviewWeapon(snapshot.inventory.weapons[1]!.id)
+    expect(firstSave().textContent?.trim()).toBe('收藏')
+    vi.mocked(saveWorkspace).mockRejectedValueOnce(new Error('synthetic persistence failure'))
+    firstSave().click()
+    await settle()
+    expect(firstSave().textContent?.trim()).toBe('收藏')
+    expect(firstSave().disabled).toBe(false)
+    expect(store.data.saved).toHaveLength(1)
+    expect(toast.error).toHaveBeenCalledWith('收藏失败：synthetic persistence failure')
+    firstSave().click()
+    await settle()
+    expect(firstSave().textContent).toContain('已收藏')
+    expect(store.data.saved).toHaveLength(2)
+    button('恢复搜索武器').click()
+    await settle()
+    expect(firstSave().textContent).toContain('已收藏')
+    button('配置条件').click()
+    await settle()
+    button('计算结果').click()
+    await settle()
+    expect(firstSave().textContent).toContain('已收藏')
+  })
+
+  it('shows target gaps only in tooltips on the entire unmet metric row', async () => {
+    const { store } = await mountPage()
+    store.data.config.targets = [
+      { key: 'em', min: 10000, max: null },
+      { key: 'critRate', min: null, max: 0 },
+    ]
+    await settle()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    const report = solve(payload.inventory, payload.config)
+    worker.send('done', report)
+    await settle()
+    const overview = document.querySelector('.optimizer-build-overview')!
+    expect(overview.querySelector('.error-message')).toBeNull()
+    expect(overview.querySelector('.warning-text')).toBeNull()
+    expect(overview.textContent).not.toContain('还差')
+    const em = overview.querySelector<HTMLElement>('[data-metric="em"]')!.closest<HTMLElement>('.optimizer-build-stat-row')!
+    expect(em.classList.contains('is-unmet')).toBe(true)
+    expect(em.querySelector('dt')?.textContent).toBe('元素精通')
+    em.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+    const gap = report.results[0]!.gaps.find((gap) => gap.key === 'em')!
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(`元素精通还差 ${formatMetric('em', Math.abs(gap.delta))}`))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull())
+    const crit = overview.querySelector<HTMLElement>('[data-metric="critRate"]')!.closest<HTMLElement>('.optimizer-build-stat-row')!
+    crit.focus()
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('暴击率超出上限'))
+  })
   it('distinguishes incomplete, failed and empty completed searches', async () => {
     await mountPage()
     let worker = await run()
@@ -727,6 +807,7 @@ describe('result rows and weapon preview', () => {
     expect(document.querySelector('.optimizer-build-heading strong')?.textContent).toContain('11')
     const weapon = snapshot.inventory.weapons[1]!
     await choosePreviewWeapon(weapon.id)
+    expect(document.querySelector('.optimizer-toolbar-status')?.textContent).not.toContain('预览武器：')
     const order = [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
       (row) => row.dataset.resultIds,
     )

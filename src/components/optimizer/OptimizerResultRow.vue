@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Bookmark, Download } from 'lucide-vue-next'
+import { Bookmark, Check, Download } from 'lucide-vue-next'
+import { TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
 import { characterStats, weaponStats, displayStat, type StatValues } from '@gdt/game-data/stats'
 import type { BuildPreview } from '../../domain/build-preview'
 import type { Character, Metric } from '../../domain/types'
@@ -14,6 +15,8 @@ const props = defineProps<{
   showWeapon: boolean
   showCharacter: boolean
   isPreview: boolean
+  isSaved: boolean
+  isSaving: boolean
 }>()
 defineEmits<{ save: [build: BuildPreview] }>()
 const metrics = computed(() => [
@@ -28,6 +31,16 @@ const metrics = computed(() => [
     'em',
   ]),
 ])
+const metricRows = computed(() => metrics.value.map((metric) => {
+  const gap = props.build.result.gaps.find((gap) => gap.key === metric)
+  return {
+    metric,
+    gap,
+    description: gap
+      ? `${metricNames[metric]}${gap.side === 'min' ? '还差' : '超出上限'} ${formatMetric(metric, Math.abs(gap.delta))}`
+      : '',
+  }
+}))
 const sets = computed(() => {
   const counts = new Map<string, number>()
   props.build.artifacts.forEach((a) => counts.set(a.setKey, (counts.get(a.setKey) ?? 0) + 1))
@@ -80,19 +93,18 @@ function exportGood() {
       </div>
       <p class="optimizer-build-sets">{{ sets }}</p>
       <dl class="optimizer-build-stats">
-        <template v-for="metric in metrics" :key="metric"
-          ><dt :class="{ 'error-message': build.result.gaps.some((g) => g.key === metric) }">
-            {{ metricNames[metric] }}
-          </dt>
-          <dd :data-metric="metric">
-            {{ formatMetric(metric, build.result.stats[metric]) }}
-          </dd></template
-        >
+        <TooltipRoot v-for="row in metricRows" :key="row.metric" :disabled="!row.gap">
+          <TooltipTrigger as-child>
+            <div class="optimizer-build-stat-row" :class="{ 'is-unmet': !!row.gap }" :tabindex="row.gap ? 0 : undefined">
+              <dt>{{ metricNames[row.metric] }}</dt>
+              <dd :data-metric="row.metric">{{ formatMetric(row.metric, build.result.stats[row.metric]) }}</dd>
+            </div>
+          </TooltipTrigger>
+          <TooltipPortal v-if="row.gap">
+            <TooltipContent class="optimizer-gap-tooltip" :side-offset="6">{{ row.description }}</TooltipContent>
+          </TooltipPortal>
+        </TooltipRoot>
       </dl>
-      <p v-for="gap in build.result.gaps" :key="gap.key" class="warning-text">
-        {{ metricNames[gap.key] }}{{ gap.side === 'min' ? '还差' : '超出上限' }}
-        {{ formatMetric(gap.key, Math.abs(gap.delta)) }}
-      </p>
       <section v-if="showWeapon" class="optimizer-stat-source">
         <strong>武器数值</strong>
         <p>
@@ -123,8 +135,8 @@ function exportGood() {
         </dl>
       </section>
       <div class="optimizer-build-actions">
-        <button type="button" class="text-button" @click="$emit('save', build)">
-          <Bookmark :size="14" />收藏</button
+        <button type="button" class="text-button optimizer-save" :class="{ 'is-saved': isSaved }" :disabled="isSaved || isSaving" @click="$emit('save', build)">
+          <Check v-if="isSaved" :size="14" /><Bookmark v-else :size="14" />{{ isSaving ? '收藏中' : isSaved ? '已收藏' : '收藏' }}</button
         ><button type="button" class="text-button" @click="exportGood">
           <Download :size="14" />导出方案
         </button>

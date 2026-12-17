@@ -254,9 +254,6 @@ main:has(> .optimizer-workspace) {
 .optimizer-equipment-popover .optimizer-equipment-card[aria-pressed='true'] {
   box-shadow: none;
 }
-.optimizer-toolbar-actions .optimizer-reset {
-  color: var(--muted);
-}
 .optimizer-toolbar-actions > button {
   min-height: 40px;
   font-size: 1rem;
@@ -1274,6 +1271,16 @@ main:has(> .optimizer-workspace) {
   gap: 4px 8px;
   font-size: 0.77rem;
 }
+.optimizer-build-stats {
+  grid-template-columns: minmax(0, 1fr);
+}
+.optimizer-build-stat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 .optimizer-build-stats dt,
 .optimizer-stat-source dt {
   color: var(--muted);
@@ -1284,9 +1291,30 @@ main:has(> .optimizer-workspace) {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.optimizer-build-overview > .warning-text {
-  font-size: 0.73rem;
-  margin-top: 5px;
+.optimizer-build-stat-row.is-unmet :is(dt, dd) {
+  color: #dc2626;
+}
+[data-theme='dark'] .optimizer-build-stat-row.is-unmet :is(dt, dd) {
+  color: #f87171;
+}
+.optimizer-build-stat-row:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.optimizer-gap-tooltip {
+  z-index: 80;
+  max-width: min(280px, calc(100vw - 24px));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 4px 12px #0f172a1a;
+  font-size: 0.82rem;
+}
+.optimizer-build-actions .optimizer-save.is-saved {
+  color: var(--green);
+  opacity: 1;
 }
 .optimizer-stat-source {
   border-top: 1px solid var(--line);
@@ -1350,7 +1378,7 @@ main:has(> .optimizer-workspace) {
     grid-template-columns: minmax(0, 1fr);
   }
   .optimizer-build-stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr) auto);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 900px) {
@@ -1358,7 +1386,7 @@ main:has(> .optimizer-workspace) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .optimizer-build-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr) auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 1100px) {

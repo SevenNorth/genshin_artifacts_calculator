@@ -19,7 +19,8 @@ import {
   type Inventory,
 } from '../domain/types'
 import { filterPool, validateConfig, validateConfigStep } from '../domain/solver'
-import type { BuildPreview } from '../domain/build-preview'
+import { buildEquipmentKey, type BuildPreview } from '../domain/build-preview'
+import { toast } from 'vue-sonner'
 import { characterInfo, weaponInfo, gameName, slotNames, metricNames } from '../data/game'
 import { randomUUID } from '../utils/randomUUID'
 import OptimizerConfig from '../components/optimizer/OptimizerConfig.vue'
@@ -57,17 +58,15 @@ const displaySort = ref<Metric | 'expectation'>('expectation')
 const displayDirection = ref<'asc' | 'desc'>('desc')
 const showWeapon = ref(false)
 const showCharacter = ref(false)
+const savingBuildKeys = ref(new Set<string>())
+const savedBuildKeys = computed(() => new Set(store.data.saved.map(
+  (build) => buildEquipmentKey(build.snapshotId, build.config, build.result.ids),
+)))
 const emptyInventory: Inventory = { characters: [], weapons: [], artifacts: [] }
 const previewConfig = computed(() => ({
   ...(reportConfig.value ?? defaultConfig()),
   weaponId: previewWeaponId.value,
 }))
-const searchWeapon = computed(() => reportSnapshot.value?.inventory.weapons.find(
-  (weapon) => weapon.id === reportConfig.value?.weaponId,
-))
-const previewWeapon = computed(() => reportSnapshot.value?.inventory.weapons.find(
-  (weapon) => weapon.id === previewWeaponId.value,
-))
 watch(reportConfig, (value) => {
   previewWeaponId.value = value?.weaponId ?? ''
   displaySort.value = value?.sortBy ?? 'expectation'
@@ -220,6 +219,9 @@ async function save(build: BuildPreview) {
     (c) => c.key === reportConfig.value?.characterKey,
   )
   if (!character || !reportSnapshot.value) return
+  const key = buildEquipmentKey(reportSnapshot.value.id, build.config, build.result.ids)
+  if (savedBuildKeys.value.has(key) || savingBuildKeys.value.has(key)) return
+  savingBuildKeys.value.add(key)
   try {
     await store.saveBuild(
       JSON.parse(
@@ -236,8 +238,11 @@ async function save(build: BuildPreview) {
         }),
       ),
     )
+    toast.success('方案已收藏到本地。')
   } catch (cause) {
-    error.value = `收藏失败：${String(cause)}`
+    toast.error(`收藏失败：${cause instanceof Error ? cause.message : String(cause)}`)
+  } finally {
+    savingBuildKeys.value.delete(key)
   }
 }
 </script>
@@ -323,7 +328,7 @@ async function save(build: BuildPreview) {
         <button
           v-if="view === 'config'"
           type="button"
-          class="text-button optimizer-reset"
+          class="secondary optimizer-reset"
           :disabled="running"
           @click="configEditor?.reset()"
         >
@@ -351,10 +356,6 @@ async function save(build: BuildPreview) {
           条件已修改，搜索已停止。结果视图保留上次已找到的方案。
         </p>
         <template v-if="view === 'results'">
-          <p v-if="reportConfig && previewWeaponId !== reportConfig.weaponId" class="banner warning">
-            搜索武器：{{ searchWeapon ? gameName('weapons', searchWeapon.key) : '不装备武器' }} ->
-            预览武器：{{ previewWeapon ? gameName('weapons', previewWeapon.key) : '不装备武器' }}。仅更新面板与达标情况，保留原有顺序，不保证是新武器下的最优组合。收藏与导出使用预览武器。
-          </p>
           <p v-if="stale" class="banner warning">条件已更改，当前仍为上次计算的方案，请重新计算。</p>
           <p v-if="cancelled || (report && !report.complete && !running && !error)" class="banner warning">
             {{ cancelled ? '搜索已停止' : '搜索未完成' }}。当前方案不能保证全局最优。
@@ -378,6 +379,8 @@ async function save(build: BuildPreview) {
       :direction="displayDirection"
       :show-weapon="showWeapon"
       :show-character="showCharacter"
+      :saved-build-keys="savedBuildKeys"
+      :saving-build-keys="savingBuildKeys"
       v-show="view === 'results'"
       :snapshot="reportSnapshot"
       :config="reportConfig"
