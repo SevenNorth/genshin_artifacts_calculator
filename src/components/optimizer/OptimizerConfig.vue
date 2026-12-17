@@ -8,6 +8,7 @@ import UiSelect from '../ui/UiSelect.vue'
 import OptimizerEquipment from './OptimizerEquipment.vue'
 import OptimizerSetPicker from './OptimizerSetPicker.vue'
 import OptimizerTargets from './OptimizerTargets.vue'
+import OptimizerPanelComparison from './OptimizerPanelComparison.vue'
 import OptimizerNumberField from './OptimizerNumberField.vue'
 import { Separator } from '../ui/separator'
 
@@ -22,8 +23,8 @@ const error = ref('')
 const failedStep = defineModel<number | undefined>('failedStep')
 const editor = ref<HTMLElement>()
 const sets = computed(() =>
-  [...new Set(props.inventory.artifacts.map((a) => a.setKey))].sort((a, b) =>
-    gameName('sets', a).localeCompare(gameName('sets', b), 'zh-CN'),
+  [...new Set(props.inventory.artifacts.filter((a) => a.rarity >= 4).map((a) => a.setKey))].sort(
+    (a, b) => gameName('sets', a).localeCompare(gameName('sets', b), 'zh-CN'),
   ),
 )
 const pools = computed(() => filterPool(props.inventory, props.config))
@@ -56,6 +57,8 @@ async function submit() {
     try {
       if (index === 2 && props.config.targets.length > MAX_TARGETS)
         throw new Error('最多同时设置 5 条属性条件，请移除多余条件。')
+      if (index === 3 && !props.config.rarities.some((rarity) => rarity === 4 || rarity === 5))
+        throw new Error('请至少选择四星或五星圣遗物。')
       validateConfigStep(props.inventory, props.config, index)
     } catch (cause) {
       await showError(index, cause)
@@ -176,72 +179,89 @@ defineExpose({ reset })
               </div>
             </fieldset>
           </fieldset>
-          <fieldset class="config-section optimizer-condition-panel" data-config-group="2">
+          <fieldset
+            class="config-section optimizer-condition-panel optimizer-target-section"
+            data-config-group="2"
+          >
             <legend>最终面板属性目标</legend>
-            <OptimizerTargets :config="config" :inventory="inventory" />
+            <OptimizerTargets :config="config" />
           </fieldset>
-          <fieldset class="config-section optimizer-condition-panel" data-config-group="3">
-            <legend>圣遗物库存范围</legend>
-            <div class="rarity-options">
-              <label
-                v-for="rarity in [5, 4, 3, 2, 1]"
-                :key="rarity"
-                class="chip"
-                :class="{ checked: config.rarities.includes(rarity) }"
-                ><input v-model="config.rarities" type="checkbox" :value="rarity" />{{
-                  rarity
-                }}
-                ★</label
+          <div class="optimizer-condition-panel optimizer-condition-stack">
+            <fieldset class="config-section optimizer-inventory-range" data-config-group="3">
+              <legend>圣遗物库存范围</legend>
+              <div class="optimizer-inventory-options">
+                <div class="rarity-options" aria-label="参与计算的圣遗物星级">
+                  <label
+                    v-for="rarity in [5, 4]"
+                    :key="rarity"
+                    class="chip"
+                    :class="{ checked: config.rarities.includes(rarity) }"
+                    ><input v-model="config.rarities" type="checkbox" :value="rarity" />{{
+                      rarity
+                    }}
+                    ★</label
+                  >
+                </div>
+                <div>
+                  <UiSelect
+                    id="equipped"
+                    aria-label="装备状态"
+                    v-model="config.equipped"
+                    :options="[
+                      { value: 'all', label: '全部圣遗物' },
+                      { value: 'free', label: '仅未装备' },
+                      { value: 'current', label: '未装备 + 当前角色装备' },
+                      { value: 'equipped', label: '仅已装备' },
+                    ]"
+                  />
+                </div>
+              </div>
+              <div class="optimizer-inventory-fields">
+                <div>
+                  <label for="min-level">最低等级</label>
+                  <OptimizerNumberField
+                    id="min-level"
+                    :model-value="Number.isFinite(config.minLevel) ? config.minLevel : null"
+                    label="最低等级"
+                    :max="20"
+                    @update:model-value="config.minLevel = $event ?? NaN"
+                  />
+                </div>
+                <div>
+                  <label for="max-level">最高等级</label>
+                  <OptimizerNumberField
+                    id="max-level"
+                    :model-value="Number.isFinite(config.maxLevel) ? config.maxLevel : null"
+                    label="最高等级"
+                    :max="20"
+                    @update:model-value="config.maxLevel = $event ?? NaN"
+                  />
+                </div>
+              </div>
+              <div
+                class="optimizer-candidate-counts"
+                aria-label="各部位候选数量"
+                title="按主词条和库存范围统计，不代表存在完整达标组合。"
               >
-            </div>
-            <div class="two-fields">
-              <div>
-                <label for="min-level">最低等级</label>
-                <OptimizerNumberField
-                  id="min-level"
-                  :model-value="Number.isFinite(config.minLevel) ? config.minLevel : null"
-                  label="最低等级"
-                  :max="20"
-                  @update:model-value="config.minLevel = $event ?? NaN"
-                />
-              </div>
-              <div>
-                <label for="max-level">最高等级</label>
-                <OptimizerNumberField
-                  id="max-level"
-                  :model-value="Number.isFinite(config.maxLevel) ? config.maxLevel : null"
-                  label="最高等级"
-                  :max="20"
-                  @update:model-value="config.maxLevel = $event ?? NaN"
-                />
-              </div>
-            </div>
-            <label for="equipped">装备状态</label>
-            <UiSelect
-              id="equipped"
-              v-model="config.equipped"
-              :options="[
-                { value: 'all', label: '全部圣遗物' },
-                { value: 'free', label: '仅未装备' },
-                { value: 'current', label: '未装备 + 当前角色装备' },
-                { value: 'equipped', label: '仅已装备' },
-              ]"
-            />
-            <div class="optimizer-candidate-counts">
-              <strong>各部位候选</strong>
-              <div>
+                <strong>候选</strong>
                 <span
                   v-for="(slot, index) in SLOTS"
                   :key="slot"
-                  :class="{ 'error-message': !pools[index]?.length }"
-                  >{{ slotNames[slot] }} <b>{{ pools[index]?.length ?? 0 }}</b></span
+                  :data-slot="slot"
+                  :aria-label="`${slotNames[slot]}候选 ${pools[index]?.length ?? 0} 件`"
+                  :class="{ empty: !pools[index]?.length }"
+                  >{{ ['花', '羽', '沙', '杯', '冠'][index] }}
+                  <b>{{ pools[index]?.length ?? 0 }}</b></span
                 >
               </div>
-              <p class="field-note">按主词条和库存范围统计，不代表存在完整达标组合。</p>
-            </div>
-          </fieldset>
+            </fieldset>
+            <fieldset class="config-section optimizer-reference-panel">
+              <legend>面板参考</legend>
+              <OptimizerPanelComparison :config="config" :inventory="inventory" />
+            </fieldset>
+          </div>
         </div>
-        <div class="optimizer-step-actions">
+        <div v-show="step === 0" class="optimizer-step-actions">
           <button type="button" class="secondary" :disabled="step === 0" @click="step--">
             上一步</button
           ><button type="button" class="secondary" :disabled="step === 1" @click="next">

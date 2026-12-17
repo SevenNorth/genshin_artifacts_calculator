@@ -104,17 +104,40 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
+  it('only offers four and five star artifacts and excludes legacy low rarities from candidate counts', async () => {
+    const { store } = await mountPage()
+    button('2 配装条件').click()
+    await settle()
+    expect(
+      [...document.querySelectorAll('.optimizer-inventory-range .rarity-options label')].map(
+        (label) => label.textContent?.replace(/\s/g, ''),
+      ),
+    ).toEqual(['5★', '4★'])
+    const flower = document.querySelector('.optimizer-candidate-counts [data-slot="flower"] b')!
+    const count = flower.textContent
+    const inventory = store.data.snapshots[0]!.inventory
+    inventory.artifacts.push({ ...inventory.artifacts[0]!, id: 'low-rarity', rarity: 3, level: 0 })
+    store.data.config.rarities = [1, 2, 3, 4, 5]
+    await settle()
+    expect(flower.textContent).toBe(count)
+    store.data.config.rarities = [3]
+    await run()
+    expect(SearchWorker.instances).toHaveLength(0)
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('请至少选择四星或五星')
+  })
   it('compares the character and weapon panel with editable target ranges using number fields', async () => {
     const { store, snapshot } = await mountPage()
     button('2 配装条件').click()
     await settle()
     const expected = panel(snapshot.inventory.characters[0]!, snapshot.inventory.weapons[0]!, [])
-    const columns = document.querySelectorAll('.optimizer-panel-column')
-    expect(columns[0]!.textContent).toContain(formatMetric('atk', expected.atk))
-    expect(columns[0]!.querySelectorAll('dt')).toHaveLength(7)
-    expect(columns[0]!.textContent).toContain('雷伤加成')
-    expect(columns[0]!.textContent).not.toContain('火伤加成')
-    expect(columns[1]!.textContent).toContain('70.0% ～ 90.0%')
+    const comparison = document.querySelector('.optimizer-panel-comparison')!
+    expect(comparison.querySelector('[data-metric="atk"] td')?.textContent).toBe(
+      formatMetric('atk', expected.atk),
+    )
+    expect(comparison.querySelectorAll('tbody th')).toHaveLength(7)
+    expect(comparison.textContent).toContain('雷伤加成')
+    expect(comparison.textContent).not.toContain('火伤加成')
+    expect(comparison.textContent).toContain('70.0% ～ 90.0%')
     const input = document.querySelector<HTMLInputElement>('[aria-label="暴击率下限"]')!
     expect(input.getAttribute('role')).toBe('spinbutton')
     input.value = '75.5'
@@ -122,33 +145,31 @@ describe('optimizer configuration and search lifecycle', () => {
     input.dispatchEvent(new Event('blur'))
     await settle()
     expect(store.data.config.targets[0]!.min).toBe(75.5)
-    expect(columns[1]!.textContent).toContain('75.5% ～ 90.0%')
+    expect(comparison.textContent).toContain('75.5% ～ 90.0%')
     input.value = ''
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.dispatchEvent(new Event('blur'))
     await settle()
     expect(store.data.config.targets[0]!.min).toBeNull()
-    expect(columns[1]!.textContent).toContain('≤ 90.0%')
+    expect(comparison.textContent).toContain('≤ 90.0%')
     store.data.config.targets[0]!.max = null
     store.data.config.targets.push({ key: 'atk', min: 2000, max: null })
     store.data.config.weaponId = ''
     await settle()
-    expect(columns[1]!.textContent).toContain('≥ 2,000')
-    expect(columns[0]!.textContent).toContain(
+    expect(comparison.textContent).toContain('≥ 2,000')
+    expect(comparison.querySelector('[data-metric="atk"] td')?.textContent).toBe(
       formatMetric('atk', panel(snapshot.inventory.characters[0]!, null, []).atk),
     )
     const level = document.querySelector<HTMLInputElement>('[aria-label="最低等级"]')!
     expect(level.getAttribute('role')).toBe('spinbutton')
-    document
-      .querySelector<HTMLButtonElement>('[aria-label="增加最低等级"]')!
-      .dispatchEvent(
-        new PointerEvent('pointerdown', {
-          pointerType: 'mouse',
-          pointerId: 1,
-          button: 0,
-          bubbles: true,
-        }),
-      )
+    document.querySelector<HTMLButtonElement>('[aria-label="增加最低等级"]')!.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerType: 'mouse',
+        pointerId: 1,
+        button: 0,
+        bubbles: true,
+      }),
+    )
     window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', pointerId: 1 }))
     await settle()
     expect(store.data.config.minLevel).toBe(1)
@@ -223,6 +244,20 @@ describe('optimizer configuration and search lifecycle', () => {
       document.querySelector<HTMLElement>('.optimizer-condition-columns')?.style.display,
     ).not.toBe('none')
     expect(document.querySelectorAll('.optimizer-condition-panel')).toHaveLength(3)
+    const panels = document.querySelectorAll('.optimizer-condition-panel')
+    const inventory = panels[2]!.querySelector('[data-config-group="3"]')!
+    expect(inventory).not.toBeNull()
+    expect(panels[1]!.getAttribute('data-config-group')).toBe('2')
+    expect(panels[1]!.querySelector('[data-config-group="3"]')).toBeNull()
+    expect(panels[1]!.querySelector('.optimizer-panel-comparison')).toBeNull()
+    expect(panels[2]!.querySelector('.optimizer-panel-comparison')).not.toBeNull()
+    expect(
+      inventory.compareDocumentPosition(panels[2]!.querySelector('.optimizer-reference-panel')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(document.querySelector<HTMLElement>('.optimizer-step-actions')?.style.display).toBe(
+      'none',
+    )
     expect(document.querySelector('[data-config-group="2"] #search-sort')).not.toBeNull()
     expect(document.querySelector('[data-config-group="2"] .checkbox-line')).not.toBeNull()
     expect(
@@ -230,10 +265,21 @@ describe('optimizer configuration and search lifecycle', () => {
     ).not.toBeNull()
     store.data.config.mains.goblet = ['hp_']
     await settle()
-    const goblet = [...document.querySelectorAll('.optimizer-candidate-counts span')].find((item) =>
-      item.textContent?.includes('空之杯'),
-    )!
+    const goblet = document.querySelector('.optimizer-candidate-counts [data-slot="goblet"]')!
     expect(goblet.querySelector('b')?.textContent).toBe('0')
+    expect(goblet.classList.contains('empty')).toBe(true)
+    expect(document.querySelector('.optimizer-empty-candidates')).toBeNull()
+    store.data.config.mains.goblet = []
+    await settle()
+    expect(goblet.classList.contains('empty')).toBe(false)
+    const nearOption = document.querySelector<HTMLLabelElement>('.optimizer-near-option')!
+    expect(nearOption.hasAttribute('title')).toBe(false)
+    expect(nearOption.querySelector('#optimizer-near-description')?.textContent).toContain(
+      '相对缺口之和',
+    )
+    nearOption.click()
+    await settle()
+    expect(store.data.config.includeNear).toBe(false)
   })
 
   it('edits target count with a number field and blocks starting with an empty value', async () => {

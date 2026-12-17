@@ -138,7 +138,7 @@ export function defaultConfig(): SearchConfig {
     setA: '',
     setB: '',
     mains: { sands: [], goblet: [], circlet: [] },
-    rarities: [1, 2, 3, 4, 5],
+    rarities: [4, 5],
     minLevel: 0,
     maxLevel: 20,
     equipped: 'all',

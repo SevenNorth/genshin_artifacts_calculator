@@ -1,50 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { Plus, X, SlidersHorizontal } from 'lucide-vue-next'
-import {
-  MAX_TARGETS,
-  METRICS,
-  type Inventory,
-  type Metric,
-  type SearchConfig,
-} from '../../domain/types'
-import { validateConfigStep } from '../../domain/solver'
-import { characterInfo, formatMetric, metricNames, panel } from '../../data/game'
+import { MAX_TARGETS, METRICS, type SearchConfig } from '../../domain/types'
+import { metricNames } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
 import OptimizerNumberField from './OptimizerNumberField.vue'
 
-const props = defineProps<{ config: SearchConfig; inventory: Inventory }>()
-const baseline = computed(() => {
-  try {
-    validateConfigStep(props.inventory, props.config, 0)
-    const character = props.inventory.characters.find((c) => c.key === props.config.characterKey)!
-    const weapon = props.inventory.weapons.find((w) => w.id === props.config.weaponId) ?? null
-    return {
-      stats: panel(character, weapon, []),
-      element: characterInfo(character.key)?.element?.toLowerCase(),
-    }
-  } catch (cause) {
-    return { error: cause instanceof Error ? cause.message : String(cause) }
-  }
-})
-const overviewMetrics = computed<Metric[]>(() => {
-  const keys: Metric[] = ['hp', 'atk', 'def', 'critRate', 'critDmg', 'em']
-  const element = baseline.value.element
-  if (element && METRICS.includes(element as Metric)) keys.push(element as Metric)
-  return keys
-})
-function range(key: Metric) {
-  const target = props.config.targets.find((t) => t.key === key)
-  if (!target || (target.min === null && target.max === null)) return '不限'
-  if (target.min !== null && target.max !== null) {
-    if (target.min > target.max) return '范围无效'
-    if (target.min === target.max) return formatMetric(key, target.min)
-    return `${formatMetric(key, target.min)} ～ ${formatMetric(key, target.max)}`
-  }
-  return target.min !== null
-    ? `≥ ${formatMetric(key, target.min)}`
-    : `≤ ${formatMetric(key, target.max!)}`
-}
+const props = defineProps<{ config: SearchConfig }>()
 function addTarget() {
   if (props.config.targets.length >= MAX_TARGETS) return
   const key = METRICS.find((key) => !props.config.targets.some((t) => t.key === key))
@@ -53,34 +14,8 @@ function addTarget() {
 </script>
 
 <template>
-  <div class="optimizer-panel-comparison" aria-label="基础面板与目标范围对照">
-    <div class="optimizer-panel-column">
-      <strong>角色 + 武器</strong>
-      <span class="optimizer-panel-caption">未装备圣遗物</span>
-      <p v-if="baseline.error" class="field-note" role="status">{{ baseline.error }}</p>
-      <dl v-else>
-        <div v-for="key in overviewMetrics" :key="key">
-          <dt>{{ metricNames[key] }}</dt>
-          <dd>{{ formatMetric(key, baseline.stats![key]) }}</dd>
-        </div>
-      </dl>
-    </div>
-    <div class="optimizer-panel-column optimizer-panel-goal">
-      <strong>最终目标范围</strong>
-      <span class="optimizer-panel-caption">由下方条件设定</span>
-      <dl>
-        <div v-for="key in overviewMetrics" :key="key">
-          <dt>{{ metricNames[key] }}</dt>
-          <dd :class="{ 'has-target': range(key) !== '不限' }">{{ range(key) }}</dd>
-        </div>
-      </dl>
-    </div>
-  </div>
-  <p class="field-note optimizer-range-note">
-    目标范围不代表计算结果。百分比填数值，如充能 180；留空不限。
-  </p>
   <div class="optimizer-target-heading">
-    <strong>属性条件</strong
+    <span>百分比直接填数值，留空不限</span
     ><span :class="{ 'error-message': config.targets.length > MAX_TARGETS }"
       >{{ config.targets.length }} / {{ MAX_TARGETS }}</span
     >
@@ -155,10 +90,17 @@ function addTarget() {
       />
     </div>
     <label class="checkbox-line optimizer-near-option"
-      ><input v-model="config.includeNear" type="checkbox" /><span
-        >达标方案不足时，补齐接近目标的方案</span
+      ><input
+        v-model="config.includeNear"
+        type="checkbox"
+        aria-describedby="optimizer-near-description"
+      /><span
+        >达标方案不足时，补齐接近目标的方案<small
+          id="optimizer-near-description"
+          class="optimizer-near-description"
+          >按各属性相对缺口之和衡量接近度；套装、主词条和库存范围仍严格满足。</small
+        ></span
       ></label
     >
-    <p class="field-note">按各属性相对缺口之和衡量接近度；套装、主词条和库存范围仍严格满足。</p>
   </div>
 </template>

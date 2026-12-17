@@ -101,6 +101,7 @@ export function filterPool(inventory: Inventory, config: SearchConfig): Artifact
     inventory.artifacts.filter((a) => {
       if (
         a.slotKey !== slot ||
+        a.rarity < 4 ||
         !config.rarities.includes(a.rarity) ||
         a.level < config.minLevel ||
         a.level > config.maxLevel

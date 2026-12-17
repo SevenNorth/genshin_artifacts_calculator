@@ -62,6 +62,34 @@ function bruteForce(inventory: Inventory, c: SearchConfig): BuildResult[] {
   return all.sort((a, b) => compareBuilds(a, b, c)).slice(0, c.count)
 }
 describe('full-pool optimizer', () => {
+  it('ignores one to three star artifacts even when legacy configuration includes them', () => {
+    expect(defaultConfig().rarities).toEqual([4, 5])
+    const inv = inventoryFixture(1)
+    const c = config()
+    c.targets = []
+    c.rarities = [1, 2, 3, 4, 5]
+    const expected = solve(inv, c)
+    const originals = [...inv.artifacts]
+    for (const rarity of [1, 2, 3]) {
+      inv.artifacts.push(
+        ...originals.map((artifact) => ({
+          ...artifact,
+          id: `${artifact.id}-r${rarity}`,
+          rarity,
+          level: 0,
+        })),
+      )
+    }
+    expect(solve(inv, c)).toMatchObject({
+      results: expected.results,
+      poolSizes: expected.poolSizes,
+      combinations: expected.combinations,
+    })
+    inv.artifacts.push({ ...originals[0]!, id: 'four-star', rarity: 4, level: 0 })
+    expect(filterPool(inv, c)[0]!.map((artifact) => artifact.id)).toContain('four-star')
+    c.rarities = [5]
+    expect(filterPool(inv, c)[0]!.map((artifact) => artifact.id)).not.toContain('four-star')
+  })
   it('rejects searches with more than five conditions at the worker calculation boundary', () => {
     const c = config()
     c.targets = (['hp', 'atk', 'def', 'em', 'critRate', 'er'] as Metric[]).map((key) => ({
