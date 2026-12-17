@@ -155,7 +155,6 @@ export function validateConfigStep(inventory: Inventory, config: SearchConfig, s
   if (step === 4) {
     if (!Number.isInteger(config.count) || config.count < 1 || config.count > 100)
       throw new Error('目标方案数应为 1～100 的整数。')
-    if (![5, 20, 60, 120].includes(config.seconds)) throw new Error('请选择有效的搜索时限。')
     if (
       !['desc', 'asc'].includes(config.direction) ||
       ![...METRICS, 'expectation'].includes(config.sortBy)
@@ -185,7 +184,7 @@ interface Candidate {
   artifact: Artifact
   values: Float64Array
 }
-/** Exact branch-and-bound over ALL filtered pieces. The deadline may stop it; never truncate individual pools. */
+/** Exact branch-and-bound over ALL filtered pieces; never truncate individual pools. */
 export function solve(
   inventory: Inventory,
   config: SearchConfig,
@@ -259,8 +258,7 @@ export function solve(
       : config.setMode === 'twoTwo'
         ? [[config.setA, 2] as const, [config.setB, 2] as const]
         : []
-  let stopped = false,
-    lastProgress = start
+  let lastProgress = start
   function setPossible(depth: number): boolean {
     let totalMissing = 0
     for (const [set, need] of required) {
@@ -275,7 +273,6 @@ export function solve(
     return totalMissing <= 5 - depth
   }
   function visit(depth: number, sums: Float64Array) {
-    if (stopped) return
     report.nodes++
     if (report.nodes % 2048 === 0) {
       const time = now()
@@ -283,10 +280,6 @@ export function solve(
         report.elapsed = time - start
         onProgress?.({ ...report, results: [...report.results], complete: false })
         lastProgress = time
-      }
-      if (time - start >= config.seconds * 1000) {
-        stopped = true
-        return
       }
     }
     if (!setPossible(depth)) {
@@ -366,11 +359,10 @@ export function solve(
       if (count) counts.set(c.artifact.setKey, count)
       else counts.delete(c.artifact.setKey)
       chosen.pop()
-      if (stopped) break
     }
   }
   visit(0, baseVector)
-  report.complete = !stopped
+  report.complete = true
   report.elapsed = now() - start
   return report
 }

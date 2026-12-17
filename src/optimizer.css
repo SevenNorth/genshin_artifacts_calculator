@@ -42,12 +42,17 @@ main:has(> .optimizer-workspace) {
   background: var(--sunken);
 }
 .optimizer-toolbar .optimizer-view-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
   padding: 6px 10px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 1rem;
+  line-height: 1.25;
   white-space: nowrap;
 }
 .optimizer-toolbar .optimizer-view-tabs > button[aria-pressed='true'] {
@@ -75,8 +80,10 @@ main:has(> .optimizer-workspace) {
   border: 0;
   border-radius: 6px;
   padding: 6px;
+  min-height: 40px;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 1rem;
+  line-height: 1.25;
   white-space: nowrap;
 }
 .optimizer-toolbar .optimizer-steps > button.active {
@@ -86,12 +93,12 @@ main:has(> .optimizer-workspace) {
 .optimizer-step-number {
   display: inline-grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--sunken);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   flex-shrink: 0;
 }
 .optimizer-steps > button.active .optimizer-step-number {
@@ -108,6 +115,72 @@ main:has(> .optimizer-workspace) {
 .optimizer-toolbar-actions .optimizer-reset {
   color: var(--muted);
 }
+.optimizer-toolbar-actions > button {
+  min-height: 40px;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+.optimizer-count-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.optimizer-count-field > label {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.optimizer-number-field {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
+  height: 40px;
+}
+.optimizer-number-field .optimizer-count-input {
+  width: 52px;
+  min-height: 38px;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.optimizer-number-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.optimizer-number-step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.optimizer-number-step:hover:not(:disabled) {
+  background: var(--sunken);
+  color: var(--accent);
+}
+.optimizer-number-step:disabled {
+  opacity: 0.4;
+}
+.optimizer-count-input[aria-invalid='true'] {
+  color: var(--warning);
+}
 .optimizer-toolbar .optimizer-steps > button.invalid {
   color: var(--warning);
 }
@@ -123,8 +196,7 @@ main:has(> .optimizer-workspace) {
   flex-direction: column;
   overflow: hidden;
 }
-.optimizer-steps .invalid,
-.optimizer-condition-summary .invalid {
+.optimizer-steps .invalid {
   color: var(--warning);
   border-color: var(--warning);
 }
@@ -132,8 +204,7 @@ main:has(> .optimizer-workspace) {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   align-items: stretch;
 }
@@ -171,17 +242,50 @@ main:has(> .optimizer-workspace) {
   border-top: 1px solid var(--line);
   justify-content: flex-end;
 }
-.optimizer-summary-panel {
-  padding: 14px;
-  min-width: 0;
-  align-self: start;
-  max-height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.optimizer-condition-summary {
+.optimizer-condition-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
+  align-items: stretch;
+}
+.optimizer-config .optimizer-condition-panel {
+  min-width: 0;
+  flex: none;
+  padding: 0 18px;
+  overflow: visible;
+}
+.optimizer-config .optimizer-condition-panel:first-child {
+  padding-left: 0;
+}
+.optimizer-config .optimizer-condition-panel:last-child {
+  padding-right: 0;
+}
+.optimizer-config .optimizer-condition-panel + .optimizer-condition-panel {
+  border-left: 1px solid var(--line);
+}
+.optimizer-candidate-counts {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+.optimizer-candidate-counts > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.optimizer-candidate-counts span {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+}
+.optimizer-candidate-counts b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .optimizer-config .optimizer-equipment-step {
   display: flex;
@@ -463,28 +567,6 @@ main:has(> .optimizer-workspace) {
   color: var(--muted);
   font-size: 0.8rem;
 }
-.optimizer-condition-summary summary {
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.optimizer-condition-summary > button {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  width: 100%;
-  gap: 5px;
-  padding: 12px 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-}
-.optimizer-condition-summary > button span {
-  color: var(--muted);
-  font-size: 0.78rem;
-  overflow-wrap: anywhere;
-}
 .optimizer-result-context {
   flex-shrink: 0;
 }
@@ -660,22 +742,36 @@ main:has(> .optimizer-workspace) {
   }
 }
 @media (max-width: 900px) {
-  .optimizer-config-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .optimizer-summary-panel {
-    order: -1;
-    max-height: 180px;
-  }
-  .optimizer-condition-summary > button {
-    padding: 7px 0;
-  }
   .optimizer-result-artifacts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .optimizer-build-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr) auto);
+  }
+}
+@media (max-width: 1100px) {
+  .optimizer-condition-columns {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 20px;
+  }
+  .optimizer-config .optimizer-condition-panel {
+    padding: 0;
+  }
+  .optimizer-config .optimizer-condition-panel + .optimizer-condition-panel {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+}
+@media (max-width: 560px) {
+  .optimizer-toolbar-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .optimizer-count-field {
+    margin-inline-end: auto;
   }
 }
 @media (max-width: 700px) {

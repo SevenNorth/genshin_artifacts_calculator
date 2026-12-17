@@ -134,7 +134,7 @@ const summaries = computed(() => {
     ),
     ...c.targets.map((t) => `${metricNames[t.key]}：${t.min ?? '不限'} 至 ${t.max ?? '不限'}`),
     `星级：${c.rarities.join(' / ')}；等级：${c.minLevel} 至 ${c.maxLevel}；装备状态：${{ all: '全部', free: '仅未装备', current: '未装备 + 当前角色装备', equipped: '仅已装备' }[c.equipped]}`,
-    `搜索：${c.count} 套 / ${c.seconds} 秒；${c.sortBy === 'expectation' ? '攻击 × 双暴期望' : metricNames[c.sortBy]}${c.direction === 'desc' ? '越高越好' : '越低越好'}；${c.includeNear ? '允许接近目标补齐' : '仅达标方案'}`,
+    `搜索：${c.count} 套 / 不限时；${c.sortBy === 'expectation' ? '攻击 × 双暴期望' : metricNames[c.sortBy]}${c.direction === 'desc' ? '越高越好' : '越低越好'}；${c.includeNear ? '允许接近目标补齐' : '仅达标方案'}`,
   ]
 })
 </script>
@@ -229,7 +229,7 @@ const summaries = computed(() => {
       v-if="cancelled || (report && !report.complete && !running && !error)"
       class="banner warning"
     >
-      {{ cancelled ? '搜索已停止' : '已达到搜索时限' }}。当前搜索未完成，不能保证全局最优。
+      {{ cancelled ? '搜索已停止' : '搜索未完成' }}。当前方案不能保证全局最优。
     </p>
     <p v-if="error || previews.error" class="error-message" role="alert">
       {{ error || previews.error }}

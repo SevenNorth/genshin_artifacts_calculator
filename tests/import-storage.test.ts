@@ -90,6 +90,53 @@ describe('GOOD / Leyline import', () => {
   })
 })
 describe('IndexedDB workspace persistence', () => {
+  it('drops legacy search deadlines from local and backup configurations while preserving inventory and saved builds', async () => {
+    const snapshot = createSnapshot(inventoryFixture(1), 'legacy.json')
+    const config = {
+      ...defaultConfig(),
+      characterKey: 'RaidenShogun',
+      weaponId: snapshot.inventory.weapons[0]!.id,
+    }
+    const result = solve(snapshot.inventory, config).results[0]!
+    const saved = {
+      id: 'legacy-build',
+      name: 'legacy',
+      snapshotId: snapshot.id,
+      savedAt: 1000,
+      config: { ...config },
+      result,
+      artifacts: snapshot.inventory.artifacts,
+      character: snapshot.inventory.characters[0]!,
+      weapon: snapshot.inventory.weapons[0]!,
+    }
+    Reflect.set(config, 'seconds', 5)
+    Reflect.set(saved.config, 'seconds', 20)
+    const data: Workspace = {
+      version: 1,
+      snapshots: [snapshot],
+      activeId: snapshot.id,
+      config,
+      saved: [saved],
+      theme: 'light',
+    }
+    await saveWorkspace(data)
+    const loaded = (await loadWorkspace())!
+    expect(loaded.config).not.toHaveProperty('seconds')
+    expect(loaded.saved[0]!.config).not.toHaveProperty('seconds')
+    expect(loaded.snapshots).toEqual(data.snapshots)
+    expect(loaded.saved[0]!.result).toEqual(result)
+    const restored = parseBackup({ app: 'genshin_artifacts_calculator', ...data })
+    expect(restored.config).not.toHaveProperty('seconds')
+    expect(restored.saved[0]!.config).not.toHaveProperty('seconds')
+    expect(restored.saved[0]!.result.stats).toEqual(result.stats)
+    expect(restored.snapshots).toHaveLength(1)
+    const removeLegacyField = vi.spyOn(Reflect, 'deleteProperty').mockImplementationOnce(() => {
+      throw new Error('synthetic migration failure')
+    })
+    await expect(loadWorkspace()).rejects.toThrow('synthetic migration failure')
+    removeLegacyField.mockRestore()
+    expect((await loadWorkspace())?.snapshots).toEqual(data.snapshots)
+  })
   it('roundtrips multiple snapshots, active selection, configuration and saved builds atomically', async () => {
     const first = createSnapshot(inventoryFixture(), 'first.json'),
       second = createSnapshot(inventoryFixture(), 'second.json')

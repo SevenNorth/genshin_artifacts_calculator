@@ -104,18 +104,78 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
-  it('starts from the top toolbar even when the summary is collapsed', async () => {
+  it('combines the artifact controls into one step with three panels and live candidate counts', async () => {
+    const { store } = await mountPage()
+    expect(document.querySelectorAll('.optimizer-steps button')).toHaveLength(2)
+    button('2 配装条件').click()
+    await settle()
+    expect(
+      document.querySelector<HTMLElement>('.optimizer-condition-columns')?.style.display,
+    ).not.toBe('none')
+    expect(document.querySelectorAll('.optimizer-condition-panel')).toHaveLength(3)
+    expect(document.querySelector('[data-config-group="2"] #search-sort')).not.toBeNull()
+    expect(document.querySelector('[data-config-group="2"] .checkbox-line')).not.toBeNull()
+    expect(
+      document.querySelector('[data-config-group="3"] .optimizer-candidate-counts'),
+    ).not.toBeNull()
+    store.data.config.mains.goblet = ['hp_']
+    await settle()
+    const goblet = [...document.querySelectorAll('.optimizer-candidate-counts span')].find((item) =>
+      item.textContent?.includes('空之杯'),
+    )!
+    expect(goblet.querySelector('b')?.textContent).toBe('0')
+  })
+
+  it('edits target count with a number field and blocks starting with an empty value', async () => {
+    const { store } = await mountPage()
+    const input = document.querySelector<HTMLInputElement>('.optimizer-count-input')!
+    expect(input.getAttribute('role')).toBe('spinbutton')
+    const count = document.querySelector('.optimizer-count-field')!
+    const reset = document.querySelector('.optimizer-reset')!
+    expect(count.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(store.data.config.count).toBe(11)
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(store.data.config.count).toBe(100)
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
+    )
+    await settle()
+    expect(store.data.config.count).toBe(1)
+    input.value = ''
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('blur'))
+    await settle()
+    button('开始计算').click()
+    await settle()
+    expect(SearchWorker.instances).toHaveLength(0)
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('请输入目标方案数量')
+    input.value = '7'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('blur'))
+    await settle()
+    button('开始计算').click()
+    await settle()
+    expect(SearchWorker.instances.at(-1)!.postMessage.mock.calls[0]![0].config.count).toBe(7)
+    expect(input.disabled).toBe(true)
+  })
+  it('starts from the top toolbar without a configuration summary or search settings popup', async () => {
     await mountPage()
     expect(document.querySelector('#optimizer-equipment-title')).toBeNull()
     expect(document.querySelector('.optimizer-run-footer')).toBeNull()
     expect(document.querySelector('.optimizer-step-actions')?.textContent).not.toContain('/ 5')
-    const summary = document.querySelector<HTMLDetailsElement>('.optimizer-condition-summary')!
-    summary.open = false
-    await settle()
+    expect(document.querySelector('.optimizer-condition-summary')).toBeNull()
+    expect(document.querySelector('.optimizer-summary-panel')).toBeNull()
+    expect(document.querySelector('[aria-label="搜索设置"]')).toBeNull()
     const submit = document.querySelector<HTMLButtonElement>(
       '.optimizer-toolbar button[type="submit"]',
     )!
-    expect(summary.contains(submit)).toBe(false)
     expect(submit.form).toBe(document.querySelector('#optimizer-config-form'))
     submit.click()
     await settle()
@@ -130,7 +190,7 @@ describe('optimizer configuration and search lifecycle', () => {
     expect(SearchWorker.instances).toHaveLength(0)
     expect(
       document.querySelector('.optimizer-toolbar .optimizer-steps button.invalid')?.textContent,
-    ).toContain('库存范围')
+    ).toContain('配装条件')
     button('重置').click()
     await settle()
     expect(store.data.config.minLevel).toBe(0)
@@ -159,19 +219,19 @@ describe('optimizer configuration and search lifecycle', () => {
   })
   it('allows free step navigation and validates hidden fields before starting a worker', async () => {
     const { store } = await mountPage()
-    button('3 属性目标').click()
+    button('2 配装条件').click()
     await settle()
     const input = document.getElementById('min-0') as HTMLInputElement
     input.value = '88'
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    button('5 搜索设置').click()
-    button('3 属性目标').click()
+    button('1 角色与武器').click()
+    button('2 配装条件').click()
     await settle()
     expect(input.value).toBe('88')
     store.data.config.minLevel = 21
     await run()
     expect(SearchWorker.instances).toHaveLength(0)
-    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('库存范围')
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('配装条件')
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('等级范围')
   })
   it('keeps the worker alive across views, stops on edits and ignores late messages', async () => {
@@ -211,13 +271,13 @@ describe('optimizer configuration and search lifecycle', () => {
 })
 
 describe('result rows and weapon preview', () => {
-  it('distinguishes timeout, failure and empty completed searches', async () => {
+  it('distinguishes incomplete, failed and empty completed searches', async () => {
     await mountPage()
     let worker = await run()
     let payload = worker.postMessage.mock.calls[0]![0]
     worker.send('done', { ...solve(payload.inventory, payload.config), complete: false })
     await settle()
-    expect(document.body.textContent).toContain('已达到搜索时限')
+    expect(document.body.textContent).toContain('搜索未完成')
     expect(document.body.textContent).not.toContain('搜索完成')
     button('配置条件').click()
     worker = await run()

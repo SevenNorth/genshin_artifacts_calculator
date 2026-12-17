@@ -8,6 +8,8 @@ function readConfig(raw: unknown): SearchConfig {
   if (!object(raw)) throw new Error('备份缺少配装条件。')
   const defaults = defaultConfig()
   const c = { ...defaults, ...raw } as SearchConfig
+  // 旧版时限已停用，恢复时移除该字段，保留其余配置与收藏。
+  Reflect.deleteProperty(c, 'seconds')
   if (
     !object(c.mains) ||
     !['sands', 'goblet', 'circlet'].every(
@@ -30,7 +32,6 @@ function readConfig(raw: unknown): SearchConfig {
     !Number.isInteger(c.count) ||
     c.count < 1 ||
     c.count > 100 ||
-    ![5, 20, 60, 120].includes(c.seconds) ||
     !['any', 'four', 'twoTwo'].includes(c.setMode) ||
     !['desc', 'asc'].includes(c.direction) ||
     ![...METRICS, 'expectation'].includes(c.sortBy) ||

@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
-import { Play, Square, RotateCcw } from 'lucide-vue-next'
+import { Play, Square, RotateCcw, Plus, Minus } from 'lucide-vue-next'
+import {
+  NumberFieldRoot,
+  NumberFieldInput,
+  NumberFieldIncrement,
+  NumberFieldDecrement,
+} from 'reka-ui'
 import { useWorkspace } from '../stores/workspace'
 import {
   defaultConfig,
@@ -9,7 +15,7 @@ import {
   type SearchReport,
   type Snapshot,
 } from '../domain/types'
-import { filterPool, validateConfig } from '../domain/solver'
+import { filterPool, validateConfig, validateConfigStep } from '../domain/solver'
 import type { BuildPreview } from '../domain/build-preview'
 import { characterInfo, weaponInfo, gameName, slotNames } from '../data/game'
 import { randomUUID } from '../utils/randomUUID'
@@ -23,8 +29,23 @@ const view = ref<'config' | 'results'>('config')
 const step = ref(0)
 const failedStep = ref<number>()
 const configEditor = ref<InstanceType<typeof OptimizerConfig>>()
-const steps = ['角色与武器', '圣遗物条件', '属性目标', '库存范围', '搜索设置']
+const steps = ['角色与武器', '配装条件']
 const config = computed(() => store.data.config)
+const countDraft = ref<number | undefined>(config.value.count)
+const countError = ref('')
+const countField = ref<HTMLElement>()
+function updateCount(value: number | undefined) {
+  countDraft.value = value
+  countError.value = ''
+  if (value !== undefined) config.value.count = value
+}
+watch(
+  () => config.value.count,
+  (value) => {
+    countDraft.value = value
+    countError.value = ''
+  },
+)
 const report = ref<SearchReport | null>(null)
 const reportConfig = ref<SearchConfig>()
 const reportSnapshot = ref<Snapshot>()
@@ -85,6 +106,8 @@ watch(
     view.value = 'config'
     step.value = 0
     failedStep.value = undefined
+    countDraft.value = config.value.count
+    countError.value = ''
   },
 )
 onBeforeUnmount(() => {
@@ -99,6 +122,8 @@ function reset() {
   // 保留报告及其独立条件，以便返回查看上次结果。
   stale.value = !!reportConfig.value
   error.value = ''
+  countDraft.value = config.value.count
+  countError.value = ''
 }
 type SearchMessage =
   | { type: 'error'; message: string }
@@ -108,6 +133,14 @@ function run() {
   try {
     const snapshot = store.active
     if (!snapshot) throw new Error('请先导入背包数据。')
+    try {
+      if (countDraft.value === undefined) throw new Error('请输入目标方案数量（1～100）。')
+      validateConfigStep(snapshot.inventory, config.value, 4)
+    } catch (cause) {
+      countError.value = cause instanceof Error ? cause.message : String(cause)
+      countField.value?.querySelector('input')?.focus()
+      return
+    }
     validateConfig(snapshot.inventory, config.value)
     const pools = filterPool(snapshot.inventory, config.value)
     const empty = SLOTS.filter((_, index) => !pools[index]!.length)
@@ -123,6 +156,7 @@ function run() {
     stale.value = false
     view.value = 'results'
     running.value = true
+    countError.value = ''
     const currentWorker = new Worker(new URL('../workers/optimizer.ts', import.meta.url), {
       type: 'module',
     })
@@ -216,6 +250,33 @@ async function save(build: BuildPreview) {
         </button>
       </nav>
       <div class="optimizer-toolbar-actions">
+        <div ref="countField" class="optimizer-count-field">
+          <label for="optimizer-count">目标方案数量</label>
+          <NumberFieldRoot
+            id="optimizer-count"
+            :model-value="countDraft"
+            :min="1"
+            :max="100"
+            :step="1"
+            :format-options="{ maximumFractionDigits: 0 }"
+            :disabled="running"
+            disable-wheel-change
+            class="optimizer-number-field"
+            @update:model-value="updateCount"
+          >
+            <NumberFieldDecrement class="optimizer-number-step" aria-label="减少目标方案数量"
+              ><Minus :size="14"
+            /></NumberFieldDecrement>
+            <NumberFieldInput
+              class="optimizer-count-input"
+              aria-label="目标方案数量"
+              :aria-invalid="!!countError || undefined"
+            />
+            <NumberFieldIncrement class="optimizer-number-step" aria-label="增加目标方案数量"
+              ><Plus :size="14"
+            /></NumberFieldIncrement>
+          </NumberFieldRoot>
+        </div>
         <button
           v-if="view === 'config'"
           type="button"
@@ -239,6 +300,7 @@ async function save(build: BuildPreview) {
         </button>
       </div>
     </header>
+    <p v-if="countError" class="error-message" role="alert">{{ countError }}</p>
     <p v-if="error && view === 'config'" class="error-message" role="alert">{{ error }}</p>
     <p v-if="cancelled && stale && view === 'config'" class="banner warning">
       条件已修改，搜索已停止。结果视图保留上次已找到的方案。
@@ -248,7 +310,6 @@ async function save(build: BuildPreview) {
       v-show="view === 'config'"
       v-model:step="step"
       v-model:failed-step="failedStep"
-      :steps="steps"
       :config="config"
       :inventory="store.active.inventory"
       :running="running"

@@ -83,7 +83,6 @@ export interface SearchConfig {
   sortBy: Metric | 'expectation'
   direction: 'desc' | 'asc'
   includeNear: boolean
-  seconds: number
 }
 export interface Gap {
   key: Metric
@@ -150,6 +149,5 @@ export function defaultConfig(): SearchConfig {
     sortBy: 'expectation',
     direction: 'desc',
     includeNear: true,
-    seconds: 20,
   }
 }

@@ -115,7 +115,7 @@ describe('full-pool optimizer', () => {
     c.targets = [{ key: 'er', min: 200, max: 100 }]
     expect(() => validateConfig(inv, c)).toThrow('下限')
   })
-  it('marks deadline-limited searches as incomplete', () => {
+  it('finishes the complete search despite large elapsed times and reports incomplete progress', () => {
     const inv = inventoryFixture(7),
       c = config()
     c.targets = [{ key: 'er', min: 1000, max: null }]
@@ -125,12 +125,22 @@ describe('full-pool optimizer', () => {
       a.level = 20
       a.substats = [{ key: 'critDMG_', value: 7.8 }]
     }
-    const r = solve(inv, c, undefined, () => {
-      clock += 20000
-      return clock
-    })
-    expect(r.complete).toBe(false)
+    const updates: boolean[] = []
+    const r = solve(
+      inv,
+      c,
+      (report) => updates.push(report.complete),
+      () => {
+        clock += 20000
+        return clock
+      },
+    )
+    expect(r.complete).toBe(true)
+    expect(r.elapsed).toBeGreaterThan(120000)
+    expect(updates.length).toBeGreaterThan(0)
+    expect(updates.every((complete) => !complete)).toBe(true)
     expect(r.results.length).toBeGreaterThan(0)
+    expect(r.results).toEqual(bruteForce(inv, c))
   })
   it('has no repeated physical item within a build, while keeping identical copies distinct', () => {
     const inv = inventoryFixture(),

@@ -27,7 +27,23 @@ export async function loadWorkspace(): Promise<Workspace | undefined> {
   const db = await open()
   return new Promise((resolve, reject) => {
     const req = db.transaction('workspace').objectStore('workspace').get('current')
-    req.onsuccess = () => resolve(req.result)
+    req.onsuccess = () => {
+      try {
+        const workspace = req.result as Workspace | undefined
+        if (workspace?.version === 1) {
+          // 只移除废弃字段，结构版本和原有快照、收藏不变；下次保存时写回。
+          for (const config of [
+            workspace.config,
+            ...workspace.saved.map((build) => build.config),
+          ]) {
+            Reflect.deleteProperty(config, 'seconds')
+          }
+        }
+        resolve(workspace)
+      } catch (cause) {
+        reject(cause)
+      }
+    }
     req.onerror = () => reject(req.error)
   })
 }
