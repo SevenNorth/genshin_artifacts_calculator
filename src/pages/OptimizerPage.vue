@@ -269,26 +269,30 @@ async function save(build: BuildPreview) {
         @preview-weapon="previewWeaponId = $event"
       />
       <div v-show="view === 'results'" class="optimizer-result-toolbar">
-        <label for="display-sort">排序<UiSelect
-          id="display-sort"
-          v-model="displaySort"
-          :options="[
-            { value: 'expectation', label: '攻击 × 双暴期望' },
-            ...METRICS.map((key) => ({ value: key, label: metricNames[key] })),
-          ]"
-        /></label>
-        <label for="display-direction">方向<UiSelect
-          id="display-direction"
-          v-model="displayDirection"
-          :options="[
-            { value: 'desc', label: '从高到低' },
-            { value: 'asc', label: '从低到高' },
-          ]"
-        /></label>
-        <label class="checkbox-line"><input v-model="showWeapon" type="checkbox" />武器数值</label>
-        <label class="checkbox-line"><input v-model="showCharacter" type="checkbox" />人物基础属性</label>
+        <div class="optimizer-toolbar-group optimizer-result-sort" role="group" aria-label="结果排序">
+          <label for="display-sort">排序<UiSelect
+            id="display-sort"
+            v-model="displaySort"
+            :options="[
+              { value: 'expectation', label: '攻击 × 双暴期望' },
+              ...METRICS.map((key) => ({ value: key, label: metricNames[key] })),
+            ]"
+          /></label>
+          <label for="display-direction">方向<UiSelect
+            id="display-direction"
+            v-model="displayDirection"
+            :options="[
+              { value: 'desc', label: '从高到低' },
+              { value: 'asc', label: '从低到高' },
+            ]"
+          /></label>
+        </div>
+        <div class="optimizer-toolbar-group optimizer-result-sources" role="group" aria-label="面板来源明细">
+          <label class="checkbox-line"><input v-model="showWeapon" type="checkbox" /><span>武器数值</span></label>
+          <label class="checkbox-line"><input v-model="showCharacter" type="checkbox" /><span>人物基础属性</span></label>
+        </div>
       </div>
-      <div class="optimizer-toolbar-actions">
+      <div class="optimizer-toolbar-group optimizer-toolbar-actions" role="group" aria-label="搜索操作">
         <div ref="countField" class="optimizer-count-field">
           <label for="optimizer-count">目标方案数量</label>
           <NumberFieldRoot
