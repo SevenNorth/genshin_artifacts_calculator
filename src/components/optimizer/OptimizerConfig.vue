@@ -2,11 +2,11 @@
 import { computed, nextTick, ref } from 'vue'
 import { RotateCcw } from 'lucide-vue-next'
 import { SliderRoot, SliderTrack, SliderRange, SliderThumb } from 'reka-ui'
+import { hasCharacterStats } from '@gdt/game-data/stats'
 import { filterPool, validateConfigStep } from '../../domain/solver'
 import { MAX_TARGETS, SLOTS, type Inventory, type SearchConfig } from '../../domain/types'
 import { gameName, mainOptions, slotNames, statName } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
-import OptimizerEquipment from './OptimizerEquipment.vue'
 import OptimizerSetPicker from './OptimizerSetPicker.vue'
 import OptimizerTargets from './OptimizerTargets.vue'
 import OptimizerPanelComparison from './OptimizerPanelComparison.vue'
@@ -17,10 +17,12 @@ const props = defineProps<{
   inventory: Inventory
   running: boolean
 }>()
-const emit = defineEmits<{ run: []; reset: [] }>()
-const step = defineModel<number>('step', { required: true })
+const emit = defineEmits<{
+  run: []
+  reset: []
+  selectEquipment: [selection: 'character' | 'weapon']
+}>()
 const error = ref('')
-const failedStep = defineModel<number | undefined>('failedStep')
 const editor = ref<HTMLElement>()
 const sets = computed(() =>
   [...new Set(props.inventory.artifacts.filter((a) => a.rarity >= 4).map((a) => a.setKey))].sort(
@@ -30,26 +32,18 @@ const sets = computed(() =>
 const pools = computed(() => filterPool(props.inventory, props.config))
 
 async function showError(index: number, cause: unknown) {
-  const targetStep = index === 0 ? 0 : 1
-  step.value = targetStep
-  failedStep.value = targetStep
   error.value = cause instanceof Error ? cause.message : String(cause)
+  if (index === 0) {
+    const character = props.inventory.characters.find((c) => c.key === props.config.characterKey)
+    emit('selectEquipment', character && hasCharacterStats(character.key) ? 'weapon' : 'character')
+    return
+  }
   await nextTick()
   editor.value
     ?.querySelector<HTMLElement>(
-      `[data-config-group="${index}"] .optimizer-equipment-card:not(:disabled), [data-config-group="${index}"] .optimizer-set-trigger, [data-config-group="${index}"] button[role="combobox"], [data-config-group="${index}"] input:not([type="hidden"])`,
+      `[data-config-group="${index}"] .optimizer-set-trigger, [data-config-group="${index}"] button[role="combobox"], [data-config-group="${index}"] input:not([type="hidden"]), [data-config-group="${index}"] [role="slider"]`,
     )
     ?.focus()
-}
-async function next() {
-  try {
-    validateConfigStep(props.inventory, props.config, step.value)
-    error.value = ''
-    failedStep.value = undefined
-    step.value = 1
-  } catch (cause) {
-    await showError(step.value, cause)
-  }
 }
 async function submit() {
   if (props.running) return
@@ -66,7 +60,6 @@ async function submit() {
     }
   }
   error.value = ''
-  failedStep.value = undefined
   emit('run')
 }
 function toggleMain(slot: 'sands' | 'goblet' | 'circlet', key: string) {
@@ -83,8 +76,6 @@ function updateLevels(values: number[] | undefined) {
 function reset() {
   emit('reset')
   error.value = ''
-  failedStep.value = undefined
-  step.value = 0
 }
 defineExpose({ reset })
 </script>
@@ -94,16 +85,7 @@ defineExpose({ reset })
     <div class="optimizer-config-body">
       <div ref="editor" class="optimizer-editor panel">
         <p v-if="error" class="error-message" role="alert">{{ error }}</p>
-        <section
-          v-show="step === 0"
-          class="config-section optimizer-equipment-step"
-          data-step="0"
-          data-config-group="0"
-          aria-label="角色与武器"
-        >
-          <OptimizerEquipment :inventory="inventory" :config="config" />
-        </section>
-        <div v-show="step === 1" class="optimizer-condition-columns" data-step="1">
+        <div class="optimizer-condition-columns">
           <fieldset class="config-section optimizer-condition-panel" data-config-group="1">
             <legend>套装与主词条</legend>
             <div class="segmented">
@@ -289,13 +271,6 @@ defineExpose({ reset })
               <OptimizerPanelComparison :config="config" :inventory="inventory" />
             </fieldset>
           </div>
-        </div>
-        <div v-show="step === 0" class="optimizer-step-actions">
-          <button type="button" class="secondary" :disabled="step === 0" @click="step--">
-            上一步</button
-          ><button type="button" class="secondary" :disabled="step === 1" @click="next">
-            下一步
-          </button>
         </div>
       </div>
     </div>

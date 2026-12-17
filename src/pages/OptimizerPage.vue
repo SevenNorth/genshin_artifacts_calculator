@@ -14,6 +14,7 @@ import {
   type SearchConfig,
   type SearchReport,
   type Snapshot,
+  type Inventory,
 } from '../domain/types'
 import { filterPool, validateConfig, validateConfigStep } from '../domain/solver'
 import type { BuildPreview } from '../domain/build-preview'
@@ -27,10 +28,8 @@ import UiEmpty from '../components/ui/UiEmpty.vue'
 const store = useWorkspace()
 defineEmits<{ import: [] }>()
 const view = ref<'config' | 'results'>('config')
-const step = ref(0)
-const failedStep = ref<number>()
 const configEditor = ref<InstanceType<typeof OptimizerConfig>>()
-const steps = ['角色与武器', '配装条件']
+const quickEquipment = ref<InstanceType<typeof OptimizerQuickEquipment>>()
 const config = computed(() => store.data.config)
 const countDraft = ref<number | undefined>(config.value.count)
 const countError = ref('')
@@ -50,6 +49,15 @@ watch(
 const report = ref<SearchReport | null>(null)
 const reportConfig = ref<SearchConfig>()
 const reportSnapshot = ref<Snapshot>()
+const previewWeaponId = ref('')
+const emptyInventory: Inventory = { characters: [], weapons: [], artifacts: [] }
+const previewConfig = computed(() => ({
+  ...(reportConfig.value ?? defaultConfig()),
+  weaponId: previewWeaponId.value,
+}))
+watch(reportConfig, (value) => {
+  previewWeaponId.value = value?.weaponId ?? ''
+})
 const running = ref(false)
 const error = ref('')
 const stale = ref(false)
@@ -105,8 +113,6 @@ watch(
     cancelled.value = false
     error.value = ''
     view.value = 'config'
-    step.value = 0
-    failedStep.value = undefined
     countDraft.value = config.value.count
     countError.value = ''
   },
@@ -235,25 +241,17 @@ async function save(build: BuildPreview) {
           ><span v-if="running"> · 搜索中</span>
         </button>
       </nav>
-      <span v-if="view === 'config'" class="optimizer-toolbar-divider" aria-hidden="true"></span>
-      <nav v-show="view === 'config'" class="optimizer-steps" aria-label="配装配置步骤">
-        <button
-          v-for="(title, index) in steps"
-          :key="title"
-          type="button"
-          :aria-current="step === index ? 'step' : undefined"
-          :class="{ active: step === index, invalid: failedStep === index }"
-          @click="step = index"
-        >
-          <span class="optimizer-step-number" aria-hidden="true">{{ index + 1 }}</span>{{
-            ' ' + title
-          }}
-        </button>
-      </nav>
       <OptimizerQuickEquipment
-        v-if="view === 'config'"
-        :inventory="store.active.inventory"
-        :config="config"
+        :key="view"
+        ref="quickEquipment"
+        :inventory="
+          view === 'config' ? store.active.inventory : (reportSnapshot?.inventory ?? emptyInventory)
+        "
+        :config="view === 'config' ? config : previewConfig"
+        :preview="view === 'results'"
+        :disabled="view === 'results' && (running || !report)"
+        :search-weapon-id="reportConfig?.weaponId"
+        @preview-weapon="previewWeaponId = $event"
       />
       <div class="optimizer-toolbar-actions">
         <div ref="countField" class="optimizer-count-field">
@@ -314,15 +312,15 @@ async function save(build: BuildPreview) {
     <OptimizerConfig
       ref="configEditor"
       v-show="view === 'config'"
-      v-model:step="step"
-      v-model:failed-step="failedStep"
       :config="config"
       :inventory="store.active.inventory"
       :running="running"
       @run="run"
       @reset="reset"
+      @select-equipment="quickEquipment?.openSelection($event)"
     />
     <OptimizerResults
+      v-model:preview-weapon-id="previewWeaponId"
       v-show="view === 'results'"
       :snapshot="reportSnapshot"
       :config="reportConfig"

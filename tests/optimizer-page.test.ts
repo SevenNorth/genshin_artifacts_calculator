@@ -97,6 +97,18 @@ async function chooseSelect(id: string, text: string) {
   option.click()
   await settle()
 }
+async function choosePreviewWeapon(id: string) {
+  const trigger = document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!
+  expect(trigger.disabled).toBe(false)
+  trigger.click()
+  await vi.waitFor(() =>
+    expect(document.querySelector('.optimizer-equipment-popover')).not.toBeNull(),
+  )
+  const selector = id ? `[data-weapon-id="${id}"]` : '[aria-label="不装备武器"]'
+  document.querySelector<HTMLButtonElement>(`.optimizer-equipment-popover ${selector}`)!.click()
+  await vi.waitFor(() => expect(document.querySelector('.optimizer-equipment-popover')).toBeNull())
+  await settle()
+}
 function checkbox(text: string) {
   return [...document.querySelectorAll('label')]
     .find((l) => l.textContent?.trim() === text)!
@@ -104,7 +116,126 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
-  it('switches equipment from toolbar popovers using the existing filters without leaving the condition step', async () => {
+  it('locks result equipment without a report or during search and opens the character picker on validation errors', async () => {
+    const { store } = await mountPage()
+    button('计算结果').click()
+    await settle()
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')].every(
+        (button) => button.disabled,
+      ),
+    ).toBe(true)
+    expect(document.querySelector('#preview-weapon')).toBeNull()
+    button('配置条件').click()
+    await settle()
+    store.data.config.characterKey = ''
+    store.data.config.weaponId = ''
+    await run()
+    expect(SearchWorker.instances).toHaveLength(0)
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('.optimizer-equipment-popover [data-character-key="RaidenShogun"]'),
+      ).not.toBeNull(),
+    )
+    document
+      .querySelector<HTMLButtonElement>(
+        '.optimizer-equipment-popover [data-character-key="RaidenShogun"]',
+      )!
+      .click()
+    await settle()
+    const worker = await run()
+    expect(worker).toBeDefined()
+    expect(
+      [...document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')].every(
+        (button) => button.disabled,
+      ),
+    ).toBe(true)
+    button('停止搜索').click()
+    await settle()
+    expect(
+      document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.disabled,
+    ).toBe(true)
+  })
+  it('keeps report character and weapon preview separate from edited configuration and recalculates using configuration', async () => {
+    const { store, snapshot } = await mountPage()
+    store.data.snapshots[0]!.inventory.characters.push({
+      ...snapshot.inventory.characters[0]!,
+      key: 'Lisa',
+    })
+    await settle()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', solve(payload.inventory, payload.config))
+    await settle()
+    const sourceConfig = JSON.parse(JSON.stringify(store.data.config))
+    const reportOrder = () =>
+      [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
+        (row) => row.dataset.resultIds,
+      )
+    const originalOrder = reportOrder()
+    expect(document.querySelector<HTMLButtonElement>('.optimizer-quick-trigger')!.disabled).toBe(
+      true,
+    )
+    const previewWeapon = snapshot.inventory.weapons[1]!
+    await choosePreviewWeapon(previewWeapon.id)
+    expect(store.data.config).toEqual(sourceConfig)
+    expect(reportOrder()).toEqual(originalOrder)
+    expect(document.querySelector('.optimizer-preview-label')?.textContent).toBe('预览')
+    button('配置条件').click()
+    await settle()
+    expect(
+      document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.textContent,
+    ).toContain(gameName('weapons', snapshot.inventory.weapons[0]!.key))
+    document.querySelector<HTMLButtonElement>('.optimizer-quick-trigger')!.click()
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('.optimizer-equipment-popover [data-character-key="Lisa"]'),
+      ).not.toBeNull(),
+    )
+    document
+      .querySelector<HTMLButtonElement>('.optimizer-equipment-popover [data-character-key="Lisa"]')!
+      .click()
+    await settle()
+    expect(store.data.config.characterKey).toBe('Lisa')
+    expect(store.data.config.weaponId).toBe('')
+    store.data.snapshots[0]!.inventory.weapons.push({
+      ...snapshot.inventory.weapons[0]!,
+      id: 'new-inventory-weapon',
+    })
+    document.querySelectorAll<HTMLButtonElement>('.optimizer-view-tabs button')[1]!.click()
+    await settle()
+    const triggers = document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')
+    expect(triggers[0]!.getAttribute('aria-label')).toContain(
+      gameName('characters', 'RaidenShogun'),
+    )
+    expect(triggers[0]!.disabled).toBe(true)
+    expect(triggers[1]!.textContent).toContain(gameName('weapons', previewWeapon.key))
+    triggers[1]!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('.optimizer-equipment-popover')).not.toBeNull(),
+    )
+    expect(
+      document.querySelector(
+        '.optimizer-equipment-popover [data-weapon-id="new-inventory-weapon"]',
+      ),
+    ).toBeNull()
+    document.querySelector<HTMLButtonElement>('[aria-label="关闭武器选择"]')!.click()
+    await settle()
+    button('恢复搜索武器').click()
+    await settle()
+    expect(store.data.config.characterKey).toBe('Lisa')
+    expect(store.data.config.weaponId).toBe('')
+    expect(reportOrder()).toEqual(originalOrder)
+    await choosePreviewWeapon(previewWeapon.id)
+    button('重新计算').click()
+    await settle()
+    expect(SearchWorker.instances).toHaveLength(2)
+    expect(SearchWorker.instances[1]!.postMessage.mock.calls[0]![0].config).toMatchObject({
+      characterKey: 'Lisa',
+      weaponId: '',
+    })
+  })
+  it('switches equipment from toolbar popovers with all configuration controls visible', async () => {
     const { store } = await mountPage()
     const inventory = store.data.snapshots[0]!.inventory
     inventory.characters.push({ ...inventory.characters[0]!, key: 'Kaeya' })
@@ -114,7 +245,6 @@ describe('optimizer configuration and search lifecycle', () => {
       key: 'PrototypeRancour',
       location: 'Kaeya',
     })
-    button('2 配装条件').click()
     await settle()
     const trigger = document.querySelector<HTMLButtonElement>('.optimizer-quick-trigger')!
     expect(trigger.getAttribute('aria-label')).toContain(gameName('characters', 'RaidenShogun'))
@@ -125,7 +255,7 @@ describe('optimizer configuration and search lifecycle', () => {
     let popup = document.querySelector('.optimizer-equipment-popover')!
     expect(popup.querySelector('[aria-label="角色卡片"]')).not.toBeNull()
     expect(popup.querySelector('[aria-label="武器卡片"]')).toBeNull()
-    expect(document.querySelectorAll('#optimizer-character-sort')).toHaveLength(1)
+    expect(document.querySelector('#optimizer-character-sort')).toBeNull()
     expect(popup.querySelector('#optimizer-quick-character-sort')).not.toBeNull()
     popup.querySelector<HTMLButtonElement>(`[title="${gameName('elements', 'cryo')}"]`)!.click()
     await settle()
@@ -136,7 +266,7 @@ describe('optimizer configuration and search lifecycle', () => {
     )
     expect(store.data.config.characterKey).toBe('Kaeya')
     expect(store.data.config.weaponId).toBe('sword')
-    expect(button('2 配装条件').getAttribute('aria-current')).toBe('step')
+    expect(document.querySelector('.optimizer-steps')).toBeNull()
     expect(
       document.querySelector('.optimizer-panel-comparison [data-metric="cryo"]'),
     ).not.toBeNull()
@@ -174,7 +304,6 @@ describe('optimizer configuration and search lifecycle', () => {
     worker.send('progress', solve(snapshot.inventory, store.data.config))
     await settle()
     button('配置条件').click()
-    button('2 配装条件').click()
     await settle()
     document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.click()
     await vi.waitFor(() =>
@@ -205,7 +334,6 @@ describe('optimizer configuration and search lifecycle', () => {
   })
   it('only offers four and five star artifacts and excludes legacy low rarities from candidate counts', async () => {
     const { store } = await mountPage()
-    button('2 配装条件').click()
     await settle()
     expect(
       [...document.querySelectorAll('.optimizer-inventory-range .rarity-options label')].map(
@@ -226,7 +354,6 @@ describe('optimizer configuration and search lifecycle', () => {
   })
   it('compares the character and weapon panel with editable target ranges using number fields', async () => {
     const { store, snapshot } = await mountPage()
-    button('2 配装条件').click()
     await settle()
     const expected = panel(snapshot.inventory.characters[0]!, snapshot.inventory.weapons[0]!, [])
     const comparison = document.querySelector('.optimizer-panel-comparison')!
@@ -296,7 +423,6 @@ describe('optimizer configuration and search lifecycle', () => {
   })
   it('caps new conditions at five and blocks legacy configurations with extra conditions without discarding them', async () => {
     const { store } = await mountPage()
-    button('2 配装条件').click()
     await settle()
     for (let i = 0; i < 3; i++) {
       button('添加属性目标').click()
@@ -316,7 +442,6 @@ describe('optimizer configuration and search lifecycle', () => {
   })
   it('orders set modes with loose pieces last and resets only the chosen main-stat slot', async () => {
     const { store } = await mountPage()
-    button('2 配装条件').click()
     await settle()
     expect(
       [...document.querySelectorAll('.optimizer-condition-panel .segmented label')].map((item) =>
@@ -355,10 +480,9 @@ describe('optimizer configuration and search lifecycle', () => {
     expect(store.data.config.mains.goblet).toEqual(['electro_dmg_'])
     expect(sands.textContent).toContain('不限')
   })
-  it('combines the artifact controls into one step with three panels and live candidate counts', async () => {
+  it('shows three condition panels directly without steps and keeps candidate counts live', async () => {
     const { store } = await mountPage()
-    expect(document.querySelectorAll('.optimizer-steps button')).toHaveLength(2)
-    button('2 配装条件').click()
+    expect(document.querySelector('.optimizer-steps')).toBeNull()
     await settle()
     expect(
       document.querySelector<HTMLElement>('.optimizer-condition-columns')?.style.display,
@@ -375,9 +499,8 @@ describe('optimizer configuration and search lifecycle', () => {
       inventory.compareDocumentPosition(panels[2]!.querySelector('.optimizer-reference-panel')!) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(document.querySelector<HTMLElement>('.optimizer-step-actions')?.style.display).toBe(
-      'none',
-    )
+    expect(document.querySelector('.optimizer-step-actions')).toBeNull()
+    expect(document.querySelector('.optimizer-equipment-step')).toBeNull()
     expect(document.querySelector('[data-config-group="2"] #search-sort')).not.toBeNull()
     expect(document.querySelector('[data-config-group="2"] .checkbox-line')).not.toBeNull()
     expect(
@@ -445,7 +568,7 @@ describe('optimizer configuration and search lifecycle', () => {
     await mountPage()
     expect(document.querySelector('#optimizer-equipment-title')).toBeNull()
     expect(document.querySelector('.optimizer-run-footer')).toBeNull()
-    expect(document.querySelector('.optimizer-step-actions')?.textContent).not.toContain('/ 5')
+    expect(document.querySelector('.optimizer-step-actions')).toBeNull()
     expect(document.querySelector('.optimizer-condition-summary')).toBeNull()
     expect(document.querySelector('.optimizer-summary-panel')).toBeNull()
     expect(document.querySelector('[aria-label="搜索设置"]')).toBeNull()
@@ -464,14 +587,12 @@ describe('optimizer configuration and search lifecycle', () => {
     button('开始计算').click()
     await settle()
     expect(SearchWorker.instances).toHaveLength(0)
-    expect(
-      document.querySelector('.optimizer-toolbar .optimizer-steps button.invalid')?.textContent,
-    ).toContain('配装条件')
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('等级范围')
     button('重置').click()
     await settle()
     expect(store.data.config.minLevel).toBe(0)
     expect(document.querySelector('[role="alert"]')).toBeNull()
-    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('角色与武器')
+    expect(document.querySelector('.optimizer-steps')).toBeNull()
     button('开始计算').click()
     await settle()
     const worker = SearchWorker.instances[0]!
@@ -493,21 +614,21 @@ describe('optimizer configuration and search lifecycle', () => {
       document.querySelector('.optimizer-toolbar button[type="submit"]')?.textContent,
     ).toContain('重新计算')
   })
-  it('allows free step navigation and validates hidden fields before starting a worker', async () => {
+  it('preserves form inputs across views and validates conditions before starting a worker', async () => {
     const { store } = await mountPage()
-    button('2 配装条件').click()
     await settle()
     const input = document.getElementById('min-0') as HTMLInputElement
     input.value = '88'
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    button('1 角色与武器').click()
-    button('2 配装条件').click()
+    button('计算结果').click()
+    await settle()
+    button('配置条件').click()
     await settle()
     expect(input.value).toBe('88')
     store.data.config.minLevel = 21
     await run()
     expect(SearchWorker.instances).toHaveLength(0)
-    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('配装条件')
+    expect(document.querySelector('.optimizer-condition-columns')).not.toBeNull()
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('等级范围')
   })
   it('keeps the worker alive across views, stops on edits and ignores late messages', async () => {
@@ -586,7 +707,7 @@ describe('result rows and weapon preview', () => {
     await settle()
     expect(document.querySelector('.optimizer-build-heading strong')?.textContent).toContain('11')
     const weapon = snapshot.inventory.weapons[1]!
-    await chooseSelect('preview-weapon', `${gameName('weapons', weapon.key)} · Lv.90 · 精5`)
+    await choosePreviewWeapon(weapon.id)
     const order = [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
       (row) => row.dataset.resultIds,
     )
@@ -631,7 +752,7 @@ describe('result rows and weapon preview', () => {
     const beforeOrder = rows().map((row) => row.dataset.resultIds)
     const beforeAtk = rows()[0]!.querySelector('[data-metric="atk"]')!.textContent
     const weapon = snapshot.inventory.weapons[1]!
-    await chooseSelect('preview-weapon', `${gameName('weapons', weapon.key)} · Lv.90 · 精5`)
+    await choosePreviewWeapon(weapon.id)
     await vi.waitFor(() =>
       expect(rows()[0]!.querySelector('[data-metric="atk"]')!.textContent).not.toBe(beforeAtk),
     )

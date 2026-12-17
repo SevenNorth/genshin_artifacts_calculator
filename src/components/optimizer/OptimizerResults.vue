@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { hasWeaponStats } from '@gdt/game-data/stats'
 import {
   METRICS,
   type Metric,
@@ -10,14 +9,7 @@ import {
 } from '../../domain/types'
 import { compareBuilds, rate } from '../../domain/solver'
 import { previewBuild, type BuildPreview } from '../../domain/build-preview'
-import {
-  characterInfo,
-  weaponInfo,
-  gameName,
-  metricNames,
-  slotNames,
-  statName,
-} from '../../data/game'
+import { gameName, metricNames, slotNames, statName } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
 import OptimizerResultRow from './OptimizerResultRow.vue'
 
@@ -33,7 +25,7 @@ const props = defineProps<{
 defineEmits<{ edit: []; stop: []; save: [build: BuildPreview] }>()
 const displaySort = ref<Metric | 'expectation'>(props.config?.sortBy ?? 'expectation')
 const direction = ref<'asc' | 'desc'>(props.config?.direction ?? 'desc')
-const previewWeaponId = ref(props.config?.weaponId ?? '')
+const previewWeaponId = defineModel<string>('previewWeaponId', { required: true })
 const showWeapon = ref(false)
 const showCharacter = ref(false)
 const page = ref(1)
@@ -41,19 +33,11 @@ const pageSize = 10
 const character = computed(() =>
   props.snapshot?.inventory.characters.find((c) => c.key === props.config?.characterKey),
 )
-const weapons = computed(
-  () =>
-    props.snapshot?.inventory.weapons.filter(
-      (w) =>
-        hasWeaponStats(w.key) &&
-        weaponInfo(w.key)?.type === characterInfo(character.value?.key ?? '')?.weapon,
-    ) ?? [],
-)
 const searchWeapon = computed(
   () => props.snapshot?.inventory.weapons.find((w) => w.id === props.config?.weaponId) ?? null,
 )
 const previewWeapon = computed(
-  () => weapons.value.find((w) => w.id === previewWeaponId.value) ?? null,
+  () => props.snapshot?.inventory.weapons.find((w) => w.id === previewWeaponId.value) ?? null,
 )
 const isPreview = computed(() => !!props.config && previewWeaponId.value !== props.config.weaponId)
 const results = ref<HTMLElement>()
@@ -65,7 +49,6 @@ watch(
   () => {
     displaySort.value = props.config?.sortBy ?? 'expectation'
     direction.value = props.config?.direction ?? 'desc'
-    previewWeaponId.value = props.config?.weaponId ?? ''
     page.value = 1
   },
 )
@@ -142,8 +125,9 @@ const summaries = computed(() => {
   <section class="optimizer-result-view">
     <header class="optimizer-result-context">
       <div>
-        <strong>{{ character ? gameName('characters', character.key) : '暂无计算结果' }}</strong
-        ><span v-if="snapshot">{{ snapshot.name }}</span
+        <strong>{{
+          character ? gameName('characters', character.key) : '暂无计算结果'
+        }}</strong><span v-if="snapshot">{{ snapshot.name }}</span
         ><span v-if="report"
           >{{ report.results.length }} 套 / {{ (report.elapsed / 1000).toFixed(1) }} 秒 / 访问
           {{ report.nodes.toLocaleString('zh-CN') }} 个节点</span
@@ -188,28 +172,6 @@ const summaries = computed(() => {
             { value: 'asc', label: '从低到高' },
           ]"
       /></label>
-      <label for="preview-weapon"
-        >预览武器<UiSelect
-          id="preview-weapon"
-          v-model="previewWeaponId"
-          :disabled="running || !config"
-          :options="[
-            { value: '', label: '不装备武器' },
-            ...weapons.map((w) => ({
-              value: w.id,
-              label: `${gameName('weapons', w.key)} · Lv.${w.level} · 精${w.refinement}`,
-            })),
-          ]"
-      /></label>
-      <button
-        v-if="isPreview && config"
-        type="button"
-        class="text-button"
-        :disabled="running"
-        @click="previewWeaponId = config.weaponId"
-      >
-        恢复搜索武器
-      </button>
       <label class="checkbox-line"><input v-model="showWeapon" type="checkbox" />武器数值</label
       ><label class="checkbox-line"
         ><input v-model="showCharacter" type="checkbox" />人物基础属性</label
