@@ -10,7 +10,13 @@ import OptimizerWeaponArt from './OptimizerWeaponArt.vue'
 import UiSelect from '../ui/UiSelect.vue'
 import { Separator } from '../ui/separator'
 
-const props = defineProps<{ inventory: Inventory; config: SearchConfig }>()
+const props = defineProps<{
+  inventory: Inventory
+  config: SearchConfig
+  selection?: 'character' | 'weapon'
+}>()
+const emit = defineEmits<{ selected: [] }>()
+const sortIdPrefix = computed(() => (props.selection ? 'optimizer-quick' : 'optimizer'))
 const characterElement = ref('')
 const characterRarity = ref<number | ''>('')
 const characterSort = ref<'level' | 'constellation'>('level')
@@ -116,6 +122,11 @@ function selectCharacter(key: string) {
           weaponInfo(w.key)?.type === characterInfo(key)?.weapon,
       )?.id ?? ''
   }
+  emit('selected')
+}
+function selectWeapon(id: string) {
+  props.config.weaponId = id
+  emit('selected')
 }
 function clearCharacterFilters() {
   characterElement.value = ''
@@ -123,8 +134,8 @@ function clearCharacterFilters() {
 }
 </script>
 <template>
-  <div class="optimizer-equipment-columns">
-    <section class="optimizer-equipment-column" aria-label="选择角色">
+  <div class="optimizer-equipment-columns" :class="{ single: selection }">
+    <section v-if="selection !== 'weapon'" class="optimizer-equipment-column" aria-label="选择角色">
       <div class="optimizer-equipment-toolbar">
         <header class="optimizer-equipment-heading">
           <strong>角色</strong>
@@ -180,9 +191,11 @@ function clearCharacterFilters() {
             </button>
             <Separator orientation="vertical" class="optimizer-sort-separator" />
             <div class="optimizer-equipment-sort">
-              <label for="optimizer-character-sort" class="visually-hidden">角色排序</label>
+              <label :for="`${sortIdPrefix}-character-sort`" class="visually-hidden"
+                >角色排序</label
+              >
               <UiSelect
-                id="optimizer-character-sort"
+                :id="`${sortIdPrefix}-character-sort`"
                 v-model="characterSort"
                 :options="[
                   { value: 'level', label: '等级' },
@@ -241,7 +254,11 @@ function clearCharacterFilters() {
         </p>
       </div>
     </section>
-    <section class="optimizer-equipment-column" aria-label="选择武器">
+    <section
+      v-if="selection !== 'character'"
+      class="optimizer-equipment-column"
+      aria-label="选择武器"
+    >
       <div class="optimizer-equipment-toolbar">
         <header class="optimizer-equipment-heading">
           <strong
@@ -290,9 +307,9 @@ function clearCharacterFilters() {
             </button>
           </div>
           <div class="optimizer-equipment-sort">
-            <label for="optimizer-weapon-sort" class="visually-hidden">武器排序</label>
+            <label :for="`${sortIdPrefix}-weapon-sort`" class="visually-hidden">武器排序</label>
             <UiSelect
-              id="optimizer-weapon-sort"
+              :id="`${sortIdPrefix}-weapon-sort`"
               v-model="weaponSort"
               :options="[
                 { value: 'level', label: '等级' },
@@ -321,7 +338,7 @@ function clearCharacterFilters() {
             class="optimizer-equipment-card optimizer-no-weapon"
             aria-label="不装备武器"
             :aria-pressed="!config.weaponId"
-            @click="config.weaponId = ''"
+            @click="selectWeapon('')"
           >
             <span class="optimizer-empty-weapon-art" aria-hidden="true">∅</span
             ><span>不装备武器</span>
@@ -340,7 +357,7 @@ function clearCharacterFilters() {
                 ? `${gameName('weapons', weapon.key)} / Lv.${weapon.level} / 精${weapon.refinement} / ${weapon.location ? gameName('characters', weapon.location) : '未装备'}`
                 : '缺少武器数值，暂不可计算'
             "
-            @click="config.weaponId = weapon.id"
+            @click="selectWeapon(weapon.id)"
           >
             <OptimizerWeaponArt :weapon="weapon" /><span>{{
               gameName('weapons', weapon.key)

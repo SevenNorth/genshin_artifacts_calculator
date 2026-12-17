@@ -21,6 +21,7 @@ import { characterInfo, weaponInfo, gameName, slotNames } from '../data/game'
 import { randomUUID } from '../utils/randomUUID'
 import OptimizerConfig from '../components/optimizer/OptimizerConfig.vue'
 import OptimizerResults from '../components/optimizer/OptimizerResults.vue'
+import OptimizerQuickEquipment from '../components/optimizer/OptimizerQuickEquipment.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 
 const store = useWorkspace()
@@ -126,8 +127,7 @@ function reset() {
   countError.value = ''
 }
 type SearchMessage =
-  | { type: 'error'; message: string }
-  | { type: 'progress' | 'done'; report: SearchReport }
+  { type: 'error'; message: string } | { type: 'progress' | 'done'; report: SearchReport }
 function run() {
   error.value = ''
   try {
@@ -245,10 +245,16 @@ async function save(build: BuildPreview) {
           :class="{ active: step === index, invalid: failedStep === index }"
           @click="step = index"
         >
-          <span class="optimizer-step-number" aria-hidden="true">{{ index + 1 }}</span
-          >{{ ' ' + title }}
+          <span class="optimizer-step-number" aria-hidden="true">{{ index + 1 }}</span>{{
+            ' ' + title
+          }}
         </button>
       </nav>
+      <OptimizerQuickEquipment
+        v-if="view === 'config'"
+        :inventory="store.active.inventory"
+        :config="config"
+      />
       <div class="optimizer-toolbar-actions">
         <div ref="countField" class="optimizer-count-field">
           <label for="optimizer-count">目标方案数量</label>

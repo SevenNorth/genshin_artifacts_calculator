@@ -104,6 +104,105 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
+  it('switches equipment from toolbar popovers using the existing filters without leaving the condition step', async () => {
+    const { store } = await mountPage()
+    const inventory = store.data.snapshots[0]!.inventory
+    inventory.characters.push({ ...inventory.characters[0]!, key: 'Kaeya' })
+    inventory.weapons.push({
+      ...inventory.weapons[0]!,
+      id: 'sword',
+      key: 'PrototypeRancour',
+      location: 'Kaeya',
+    })
+    button('2 配装条件').click()
+    await settle()
+    const trigger = document.querySelector<HTMLButtonElement>('.optimizer-quick-trigger')!
+    expect(trigger.getAttribute('aria-label')).toContain(gameName('characters', 'RaidenShogun'))
+    trigger.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('.optimizer-equipment-popover')).not.toBeNull(),
+    )
+    let popup = document.querySelector('.optimizer-equipment-popover')!
+    expect(popup.querySelector('[aria-label="角色卡片"]')).not.toBeNull()
+    expect(popup.querySelector('[aria-label="武器卡片"]')).toBeNull()
+    expect(document.querySelectorAll('#optimizer-character-sort')).toHaveLength(1)
+    expect(popup.querySelector('#optimizer-quick-character-sort')).not.toBeNull()
+    popup.querySelector<HTMLButtonElement>(`[title="${gameName('elements', 'cryo')}"]`)!.click()
+    await settle()
+    expect(popup.querySelectorAll('[data-character-key]')).toHaveLength(1)
+    popup.querySelector<HTMLButtonElement>('[data-character-key="Kaeya"]')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('.optimizer-equipment-popover')).toBeNull(),
+    )
+    expect(store.data.config.characterKey).toBe('Kaeya')
+    expect(store.data.config.weaponId).toBe('sword')
+    expect(button('2 配装条件').getAttribute('aria-current')).toBe('step')
+    expect(
+      document.querySelector('.optimizer-panel-comparison [data-metric="cryo"]'),
+    ).not.toBeNull()
+    const weaponTrigger = document.querySelectorAll<HTMLButtonElement>(
+      '.optimizer-quick-trigger',
+    )[1]!
+    expect(weaponTrigger.getAttribute('aria-label')).toContain(
+      gameName('weapons', 'PrototypeRancour'),
+    )
+    weaponTrigger.click()
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector('.optimizer-equipment-popover [aria-label="武器卡片"]'),
+      ).not.toBeNull(),
+    )
+    popup = document.querySelector('.optimizer-equipment-popover')!
+    expect(popup.querySelector('[aria-label="角色卡片"]')).toBeNull()
+    expect(
+      [...popup.querySelectorAll<HTMLElement>('[data-weapon-id]')].map(
+        (card) => card.dataset.weaponId,
+      ),
+    ).toEqual(['sword'])
+    popup.querySelector<HTMLButtonElement>('[aria-label="不装备武器"]')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('.optimizer-equipment-popover')).toBeNull(),
+    )
+    expect(store.data.config.weaponId).toBe('')
+    expect(weaponTrigger.textContent).toContain('不装备武器')
+    expect(SearchWorker.instances).toHaveLength(0)
+  })
+  it('stops an active search when a weapon is changed in the toolbar and closes the picker on snapshot changes', async () => {
+    const { store, snapshot } = await mountPage()
+    const weaponId = snapshot.inventory.weapons[1]!.id
+    const worker = await run()
+    worker.send('progress', solve(snapshot.inventory, store.data.config))
+    await settle()
+    button('配置条件').click()
+    button('2 配装条件').click()
+    await settle()
+    document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.click()
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector(`.optimizer-equipment-popover [data-weapon-id="${weaponId}"]`),
+      ).not.toBeNull(),
+    )
+    document
+      .querySelector<HTMLButtonElement>(
+        `.optimizer-equipment-popover [data-weapon-id="${weaponId}"]`,
+      )!
+      .click()
+    await settle()
+    expect(store.data.config.weaponId).toBe(weaponId)
+    expect(worker.terminate).toHaveBeenCalledOnce()
+    expect(document.querySelector('.banner.warning')?.textContent).toContain('搜索已停止')
+    expect(SearchWorker.instances).toHaveLength(1)
+    document.querySelector<HTMLButtonElement>('.optimizer-quick-trigger')!.click()
+    await vi.waitFor(() =>
+      expect(document.querySelector('.optimizer-equipment-popover')).not.toBeNull(),
+    )
+    const nextSnapshot = createSnapshot(inventoryFixture(1), 'synthetic-next.json')
+    store.data.snapshots.push(nextSnapshot)
+    store.data.activeId = nextSnapshot.id
+    await vi.waitFor(() =>
+      expect(document.querySelector('.optimizer-equipment-popover')).toBeNull(),
+    )
+  })
   it('only offers four and five star artifacts and excludes legacy low rarities from candidate counts', async () => {
     const { store } = await mountPage()
     button('2 配装条件').click()
