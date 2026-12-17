@@ -45,10 +45,10 @@ describe('artifact card roll counts', () => {
     for (const card of [result, inventory]) {
       expect([...card.querySelectorAll('.artifact-substat-count')].map((node) => node.textContent)).toEqual(['1', '', '', ''])
       expect(card.querySelectorAll('.artifact-substat-name')).toHaveLength(4)
-      expect(card.querySelector('.artifact-substat-count')?.getAttribute('title')).toContain('不含初始一次')
+      expect([...card.querySelectorAll('.artifact-substat-count')].every((node) => !node.hasAttribute('title'))).toBe(true)
     }
     expect([...inventory.querySelectorAll('.roll-bars')].map((node) => node.children.length)).toEqual([1, 0, 0, 0])
-    expect(result.querySelector('.roll-bars')).toBeNull()
+    expect([...result.querySelectorAll('.roll-bars')].map((node) => node.children.length)).toEqual([1, 0, 0, 0])
   })
 
   it('reserves the count position for hidden substats without inventing an activated roll', () => {

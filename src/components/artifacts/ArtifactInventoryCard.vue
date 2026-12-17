@@ -47,7 +47,7 @@ const upgradeCounts = computed(() => rolls.value.map((rolls) => rolls.length ? r
     <dl class="relic-card-substats">
       <div v-for="(stat, index) in row.artifact.substats" :key="stat.key">
         <dt>
-          <span class="artifact-substat-count" :title="t('artifactRollCountHint')">{{ upgradeCounts[index] === null ? '?' : upgradeCounts[index] || '' }}</span>
+          <span class="artifact-substat-count">{{ upgradeCounts[index] === null ? '?' : upgradeCounts[index] || '' }}</span>
           <span class="artifact-substat-name">{{ shortStat(stat.key) }}</span>
         </dt>
         <dd>{{ formatArtifactValue(stat.key, stat.value) }}</dd>

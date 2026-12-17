@@ -483,7 +483,7 @@ const tipName = computed(
                     </span>
                     <span class="character-artifact-subs">
                       <span v-for="s in piece.lines" :key="s.key">
-                        <span class="artifact-substat-count" :title="t('artifactRollCountHint')">{{ s.upgradeCount === null ? '?' : s.upgradeCount || '' }}</span>
+                        <span class="artifact-substat-count">{{ s.upgradeCount === null ? '?' : s.upgradeCount || '' }}</span>
                         <span class="artifact-substat-name">{{ shortStat(s.key) }}</span>
                         <b>{{ formatSub(s.key, s.value) }}</b>
                         <span class="roll-bars" aria-hidden="true">

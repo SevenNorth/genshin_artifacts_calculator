@@ -40,17 +40,22 @@ const mainStat = computed(() =>
       <dl>
         <template v-for="(sub, index) in artifact.substats" :key="sub.key"
           ><dt>
-            <span class="artifact-substat-count" :title="t('artifactRollCountHint')">{{ upgradeCounts[index] === null ? '?' : upgradeCounts[index] || '' }}</span>
+            <span class="artifact-substat-count">{{ upgradeCounts[index] === null ? '?' : upgradeCounts[index] || '' }}</span>
             <span class="artifact-substat-name">{{ statName(sub.key) }}</span>
           </dt>
-          <dd>+{{ formatSub(sub.key, sub.value) }}</dd></template
+          <dd>
+            <span>+{{ formatSub(sub.key, sub.value) }}</span>
+            <span class="roll-bars" aria-hidden="true">
+              <i v-for="(roll, n) in rolls[index]?.slice(1)" :key="n" :data-quality="roll.quality" />
+            </span>
+          </dd></template
         >
         <template v-for="sub in artifact.unactivatedSubstats" :key="sub.key">
           <dt class="artifact-unactivated-stat" :title="t('artifactUnactivatedHint')">
             <span class="artifact-substat-count" aria-hidden="true"></span>
             <span class="artifact-substat-name">{{ statName(sub.key) }}</span>
           </dt>
-          <dd class="artifact-unactivated-stat" :title="t('artifactUnactivatedHint')">+{{ formatSub(sub.key, sub.value) }}</dd>
+          <dd class="artifact-unactivated-stat" :title="t('artifactUnactivatedHint')"><span>+{{ formatSub(sub.key, sub.value) }}</span></dd>
         </template>
       </dl>
       <footer>

@@ -1192,6 +1192,10 @@ td {
   white-space: nowrap;
 }
 .artifact-content dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 4px;
   text-align: right;
 }
 .artifact-content footer {

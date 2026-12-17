@@ -99,7 +99,7 @@ describe('character dialog and detail popover', () => {
     const pieces = document.querySelectorAll('.character-artifact-piece')
     expect(pieces).toHaveLength(5)
     expect([...pieces[0]!.querySelectorAll('.artifact-substat-count')].map((node) => node.textContent)).toEqual(['1', '', '', ''])
-    expect(pieces[0]!.querySelector('.artifact-substat-count')?.getAttribute('title')).toContain('不含初始一次')
+    expect([...document.querySelectorAll('.artifact-substat-count')].every((node) => !node.hasAttribute('title'))).toBe(true)
     expect([...pieces[0]!.querySelectorAll('.roll-bars')].map((node) => node.children.length)).toEqual([1, 0, 0, 0])
     expect(pieces[0]!.querySelectorAll('.artifact-substat-name')).toHaveLength(4)
     expect(pieces[1]!.querySelector('.artifact-substat-count')?.textContent).toBe('?')
