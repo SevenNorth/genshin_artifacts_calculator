@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { Plus, X } from 'lucide-vue-next'
+import { Plus, X, RotateCcw } from 'lucide-vue-next'
 import { filterPool, validateConfigStep } from '../../domain/solver'
 import { METRICS, SLOTS, type Inventory, type SearchConfig } from '../../domain/types'
 import { gameName, mainOptions, metricNames, slotNames, statName } from '../../data/game'
 import UiSelect from '../ui/UiSelect.vue'
 import OptimizerEquipment from './OptimizerEquipment.vue'
+import OptimizerSetPicker from './OptimizerSetPicker.vue'
+import { Separator } from '../ui/separator'
 
 const props = defineProps<{
   config: SearchConfig
@@ -32,7 +34,7 @@ async function showError(index: number, cause: unknown) {
   await nextTick()
   editor.value
     ?.querySelector<HTMLElement>(
-      `[data-config-group="${index}"] .optimizer-equipment-card:not(:disabled), [data-config-group="${index}"] button[role="combobox"], [data-config-group="${index}"] input:not([type="hidden"])`,
+      `[data-config-group="${index}"] .optimizer-equipment-card:not(:disabled), [data-config-group="${index}"] .optimizer-set-trigger, [data-config-group="${index}"] button[role="combobox"], [data-config-group="${index}"] input:not([type="hidden"])`,
     )
     ?.focus()
 }
@@ -68,6 +70,12 @@ function addTarget() {
   const key = METRICS.find((key) => !props.config.targets.some((t) => t.key === key))
   if (key) props.config.targets.push({ key, min: null, max: null })
 }
+function toggleMain(slot: 'sands' | 'goblet' | 'circlet', key: string) {
+  const selected = props.config.mains[slot]
+  props.config.mains[slot] = selected.includes(key)
+    ? selected.filter((value) => value !== key)
+    : [...selected, key]
+}
 function reset() {
   emit('reset')
   error.value = ''
@@ -97,9 +105,9 @@ defineExpose({ reset })
             <div class="segmented">
               <label
                 v-for="item in [
-                  ['any', '不限套装'],
                   ['four', '四件套'],
                   ['twoTwo', '2 + 2'],
+                  ['any', '散件'],
                 ] as const"
                 :key="item[0]"
                 :class="{ selected: config.setMode === item[0] }"
@@ -108,56 +116,67 @@ defineExpose({ reset })
                 }}</label
               >
             </div>
-            <template v-if="config.setMode !== 'any'">
-              <label for="set-a">{{
-                config.setMode === 'four' ? '目标四件套' : '第一套（两件）'
-              }}</label>
-              <UiSelect
+            <div
+              v-if="config.setMode !== 'any'"
+              class="optimizer-set-selections"
+              :class="{ paired: config.setMode === 'twoTwo' }"
+            >
+              <OptimizerSetPicker
                 id="set-a"
                 v-model="config.setA"
-                :options="[
-                  { value: '', label: '选择套装' },
-                  ...sets.map((s) => ({ value: s, label: gameName('sets', s) })),
-                ]"
+                :title="config.setMode === 'four' ? '目标四件套' : '第一套（两件）'"
+                :placeholder="config.setMode === 'four' ? '选择四件套' : '选择第一套'"
+                :sets="sets"
               />
-            </template>
-            <template v-if="config.setMode === 'twoTwo'">
-              <label for="set-b">第二套（两件）</label>
-              <UiSelect
+              <OptimizerSetPicker
+                v-if="config.setMode === 'twoTwo'"
                 id="set-b"
                 v-model="config.setB"
-                :options="[
-                  { value: '', label: '选择套装' },
-                  ...sets.map((s) => ({
-                    value: s,
-                    label: gameName('sets', s),
-                    disabled: s === config.setA,
-                  })),
-                ]"
+                title="第二套（两件）"
+                placeholder="选择第二套"
+                :sets="sets"
+                :disabled-key="config.setA"
               />
-            </template>
+            </div>
             <p class="field-note">散件位置自由组合。主词条可多选，未选择表示不限。</p>
             <fieldset
               v-for="slot in ['sands', 'goblet', 'circlet'] as const"
               :key="slot"
               class="main-stat-group"
+              :data-main-slot="slot"
             >
               <legend>
                 {{ slotNames[slot] }}
-                <small>{{
-                  config.mains[slot].length ? `已选 ${config.mains[slot].length} 项` : '不限'
-                }}</small>
+                <span class="optimizer-main-stat-actions"
+                  ><small>{{
+                    config.mains[slot].length ? `已选 ${config.mains[slot].length} 项` : '不限'
+                  }}</small
+                  ><Separator
+                    v-if="config.mains[slot].length"
+                    orientation="vertical"
+                    class="optimizer-main-stat-separator"
+                  /><button
+                    v-if="config.mains[slot].length"
+                    type="button"
+                    class="text-button"
+                    :aria-label="`重置${slotNames[slot]}主词条`"
+                    @click="config.mains[slot] = []"
+                  >
+                    <RotateCcw :size="13" aria-hidden="true" />重置
+                  </button></span
+                >
               </legend>
               <div class="chips">
-                <label
+                <button
                   v-for="key in mainOptions[slot]"
                   :key="key"
-                  class="chip"
-                  :class="{ checked: config.mains[slot].includes(key) }"
-                  ><input v-model="config.mains[slot]" type="checkbox" :value="key" />{{
-                    statName(key)
-                  }}</label
+                  type="button"
+                  class="optimizer-main-stat-chip"
+                  :aria-pressed="config.mains[slot].includes(key)"
+                  @click="toggleMain(slot, key)"
                 >
+                  {{ statName(key) }}
+                </button>
               </div>
             </fieldset>
           </fieldset>

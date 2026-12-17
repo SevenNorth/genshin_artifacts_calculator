@@ -104,6 +104,47 @@ function checkbox(text: string) {
 }
 
 describe('optimizer configuration and search lifecycle', () => {
+  it('orders set modes with loose pieces last and resets only the chosen main-stat slot', async () => {
+    const { store } = await mountPage()
+    button('2 配装条件').click()
+    await settle()
+    expect(
+      [...document.querySelectorAll('.optimizer-condition-panel .segmented label')].map((item) =>
+        item.textContent?.trim(),
+      ),
+    ).toEqual(['四件套', '2 + 2', '散件'])
+    store.data.config.setMode = 'twoTwo'
+    await settle()
+    expect(
+      document.querySelectorAll('.optimizer-set-selections.paired .optimizer-set-trigger'),
+    ).toHaveLength(2)
+    expect(document.getElementById('set-a')?.textContent?.trim()).toBe('选择第一套')
+    expect(document.getElementById('set-b')?.textContent?.trim()).toBe('选择第二套')
+    store.data.config.setA = 'EmblemOfSeveredFate'
+    store.data.config.setB = 'GladiatorsFinale'
+    await settle()
+    expect(document.getElementById('set-a')?.textContent?.trim()).toBe(
+      gameName('sets', 'EmblemOfSeveredFate'),
+    )
+    expect(document.getElementById('set-b')?.textContent?.trim()).toBe(
+      gameName('sets', 'GladiatorsFinale'),
+    )
+    store.data.config.mains.goblet = ['electro_dmg_']
+    const sands = document.querySelector('[data-main-slot="sands"]')!
+    const attack = [...sands.querySelectorAll<HTMLButtonElement>('.optimizer-main-stat-chip')].find(
+      (item) => item.textContent?.trim() === '攻击力百分比',
+    )!
+    expect(attack).toBeDefined()
+    attack.click()
+    await settle()
+    expect(store.data.config.mains.sands).toEqual(['atk_'])
+    expect(sands.textContent).toContain('已选 1 项')
+    document.querySelector<HTMLButtonElement>('[aria-label="重置时之沙主词条"]')!.click()
+    await settle()
+    expect(store.data.config.mains.sands).toEqual([])
+    expect(store.data.config.mains.goblet).toEqual(['electro_dmg_'])
+    expect(sands.textContent).toContain('不限')
+  })
   it('combines the artifact controls into one step with three panels and live candidate counts', async () => {
     const { store } = await mountPage()
     expect(document.querySelectorAll('.optimizer-steps button')).toHaveLength(2)
