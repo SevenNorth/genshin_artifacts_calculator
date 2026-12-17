@@ -214,6 +214,7 @@ export function solve(
     complete: true,
     poolSizes,
     combinations,
+    coveredCombinations: 0,
   }
   if (!combinations) return report
   const sets = [...new Set(pools.flat().map((a) => a.setKey))]
@@ -235,6 +236,9 @@ export function solve(
   const candidates: Candidate[][] = order.map(({ p }) =>
     p.map((artifact) => ({ artifact, values: vector(artifactStats(artifact) as Values, base) })),
   )
+  const remainingCombinations = Array<number>(6).fill(1)
+  for (let depth = 4; depth >= 0; depth--)
+    remainingCombinations[depth] = candidates[depth]!.length * remainingCombinations[depth + 1]!
   const looseMin = Array.from({ length: 6 }, zero),
     looseMax = Array.from({ length: 6 }, zero)
   for (let d = 4; d >= 0; d--) {
@@ -288,6 +292,7 @@ export function solve(
     }
     if (!setPossible(depth)) {
       report.pruned++
+      report.coveredCombinations += remainingCombinations[depth]!
       return
     }
     // Round optimistic intervals exactly like the game panel to avoid excluding boundary matches.
@@ -312,6 +317,7 @@ export function solve(
       (worst && lowerDistance > worst.distance + 1e-10)
     ) {
       report.pruned++
+      report.coveredCombinations += remainingCombinations[depth]!
       return
     }
     if (worst && worst.distance === 0 && lowerDistance === 0) {
@@ -327,10 +333,12 @@ export function solve(
             : low[config.sortBy]
       if (config.direction === 'desc' ? optimistic < worst.score : optimistic > worst.score) {
         report.pruned++
+        report.coveredCombinations += remainingCombinations[depth]!
         return
       }
     }
     if (depth === 5) {
+      report.coveredCombinations++
       const total = sums.slice()
       for (const [set, count] of counts) {
         const b = bonuses.get(set)![count]!

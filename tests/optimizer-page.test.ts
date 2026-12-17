@@ -58,6 +58,7 @@ async function mountPage() {
   store.data.activeId = snapshot.id
   store.data.config = {
     ...defaultConfig(),
+    setMode: 'any',
     characterKey: 'RaidenShogun',
     weaponId: snapshot.inventory.weapons[0]!.id,
   }
@@ -591,8 +592,12 @@ describe('optimizer configuration and search lifecycle', () => {
     button('重置').click()
     await settle()
     expect(store.data.config.minLevel).toBe(0)
+    expect(store.data.config.setMode).toBe('four')
+    expect(store.data.config.setA).toBe('')
     expect(document.querySelector('[role="alert"]')).toBeNull()
     expect(document.querySelector('.optimizer-steps')).toBeNull()
+    store.data.config.setA = 'EmblemOfSeveredFate'
+    await settle()
     button('开始计算').click()
     await settle()
     const worker = SearchWorker.instances[0]!
@@ -671,23 +676,37 @@ describe('result rows and weapon preview', () => {
   it('distinguishes incomplete, failed and empty completed searches', async () => {
     await mountPage()
     let worker = await run()
+    expect(document.querySelector('.optimizer-toolbar [role="progressbar"]')).toBeNull()
+    const progress = document.querySelector('.optimizer-result-view [role="progressbar"]')!
+    expect(progress.getAttribute('data-state')).toBe('indeterminate')
+    expect(progress.hasAttribute('aria-valuenow')).toBe(false)
+    expect(document.querySelector('.optimizer-view-tabs')?.textContent).not.toContain('搜索中')
     let payload = worker.postMessage.mock.calls[0]![0]
+    const report = solve(payload.inventory, payload.config)
+    worker.send('progress', { ...report, complete: false, combinations: 100, coveredCombinations: 40 })
+    await settle()
+    expect(progress.getAttribute('aria-valuenow')).toBe('40')
+    expect(document.querySelector('.optimizer-search-percent')?.textContent).toBe('40%')
+    expect(document.querySelector<SVGElement>('.optimizer-search-indicator')?.style.strokeDasharray).toBe('40 100')
     worker.send('done', { ...solve(payload.inventory, payload.config), complete: false })
     await settle()
     expect(document.body.textContent).toContain('搜索未完成')
+    expect(document.querySelector('[role="progressbar"]')).toBeNull()
+    expect(document.querySelector('.optimizer-toolbar-status')?.textContent).toContain('搜索未完成')
     expect(document.body.textContent).not.toContain('搜索完成')
     button('配置条件').click()
     worker = await run()
     worker.onerror?.()
     await settle()
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('计算线程运行失败')
+    expect(document.querySelector('.optimizer-toolbar [role="alert"]')).not.toBeNull()
     expect(worker.terminate).toHaveBeenCalled()
     button('配置条件').click()
     worker = await run()
     payload = worker.postMessage.mock.calls[0]![0]
     worker.send('done', { ...solve(payload.inventory, payload.config), results: [] })
     await settle()
-    expect(document.body.textContent).toContain('搜索完成')
+    expect(document.body.textContent).not.toContain('搜索完成')
     expect(document.body.textContent).toContain('没有找到符合条件的组合')
     expect(document.querySelector('[role="alert"]')).toBeNull()
   })
@@ -731,6 +750,8 @@ describe('result rows and weapon preview', () => {
     worker.send('done', solve(payload.inventory, payload.config))
     await settle()
     const row = document.querySelector('.optimizer-result-row')!
+    expect(document.querySelector('.optimizer-toolbar #display-sort')).not.toBeNull()
+    expect(document.querySelector('.optimizer-toolbar')?.contains(checkbox('武器数值'))).toBe(true)
     expect(row.querySelectorAll('.artifact-card')).toHaveLength(5)
     const before = row.querySelector('[data-metric="atk"]')!.textContent
     checkbox('武器数值').click()

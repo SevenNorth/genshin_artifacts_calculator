@@ -16,6 +16,7 @@ describe('fixed build weapon preview', () => {
     const inventory = inventoryFixture(2)
     const config = {
       ...defaultConfig(),
+      setMode: 'any' as const,
       characterKey: 'RaidenShogun',
       weaponId: inventory.weapons[0]!.id,
     }
@@ -56,6 +57,7 @@ describe('fixed build weapon preview', () => {
     const inventory = inventoryFixture(1)
     const config = {
       ...defaultConfig(),
+      setMode: 'any' as const,
       characterKey: 'RaidenShogun',
       weaponId: inventory.weapons[0]!.id,
       targets: [],

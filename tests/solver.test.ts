@@ -15,6 +15,7 @@ import { inventoryFixture } from './fixtures'
 function config(): SearchConfig {
   return {
     ...defaultConfig(),
+    setMode: 'any',
     characterKey: 'RaidenShogun',
     weaponId: 'w0',
     targets: [
@@ -110,6 +111,7 @@ describe('full-pool optimizer', () => {
         c.direction = direction
         const actual = solve(inv, c)
         expect(actual.complete).toBe(true)
+        expect(actual.coveredCombinations).toBe(inv.artifacts.filter((a) => a.slotKey === 'flower').length ** 5)
         expect(actual.results).toEqual(bruteForce(inv, c))
       })
     }
@@ -164,10 +166,14 @@ describe('full-pool optimizer', () => {
       a.substats = [{ key: 'critDMG_', value: 7.8 }]
     }
     const updates: boolean[] = []
+    const coverage: number[] = []
     const r = solve(
       inv,
       c,
-      (report) => updates.push(report.complete),
+      (report) => {
+        updates.push(report.complete)
+        coverage.push(report.coveredCombinations)
+      },
       () => {
         clock += 20000
         return clock
@@ -177,6 +183,9 @@ describe('full-pool optimizer', () => {
     expect(r.elapsed).toBeGreaterThan(120000)
     expect(updates.length).toBeGreaterThan(0)
     expect(updates.every((complete) => !complete)).toBe(true)
+    expect(coverage[0]).toBeGreaterThan(0)
+    expect(coverage.every((value, index) => value >= (coverage[index - 1] ?? 0) && value < r.combinations)).toBe(true)
+    expect(r.coveredCombinations).toBe(r.combinations)
     expect(r.results.length).toBeGreaterThan(0)
     expect(r.results).toEqual(bruteForce(inv, c))
   })

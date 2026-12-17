@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ProgressRoot, ProgressIndicator } from 'reka-ui'
 import {
-  METRICS,
   type Metric,
   type SearchConfig,
   type SearchReport,
@@ -9,8 +9,6 @@ import {
 } from '../../domain/types'
 import { compareBuilds, rate } from '../../domain/solver'
 import { previewBuild, type BuildPreview } from '../../domain/build-preview'
-import { gameName, metricNames, slotNames, statName } from '../../data/game'
-import UiSelect from '../ui/UiSelect.vue'
 import OptimizerResultRow from './OptimizerResultRow.vue'
 
 const props = defineProps<{
@@ -18,23 +16,24 @@ const props = defineProps<{
   config?: SearchConfig
   report: SearchReport | null
   running: boolean
-  stale: boolean
-  cancelled: boolean
   error: string
+  displaySort: Metric | 'expectation'
+  direction: 'asc' | 'desc'
+  showWeapon: boolean
+  showCharacter: boolean
 }>()
-defineEmits<{ edit: []; stop: []; save: [build: BuildPreview] }>()
-const displaySort = ref<Metric | 'expectation'>(props.config?.sortBy ?? 'expectation')
-const direction = ref<'asc' | 'desc'>(props.config?.direction ?? 'desc')
+const emit = defineEmits<{ save: [build: BuildPreview]; previewError: [message: string] }>()
 const previewWeaponId = defineModel<string>('previewWeaponId', { required: true })
-const showWeapon = ref(false)
-const showCharacter = ref(false)
 const page = ref(1)
 const pageSize = 10
+const searchProgress = computed(() => {
+  const report = props.report
+  if (!report || !report.combinations) return null
+  const percent = report.coveredCombinations / report.combinations * 100
+  return Math.max(0, Math.min(report.complete ? 100 : 99.9, percent))
+})
 const character = computed(() =>
   props.snapshot?.inventory.characters.find((c) => c.key === props.config?.characterKey),
-)
-const searchWeapon = computed(
-  () => props.snapshot?.inventory.weapons.find((w) => w.id === props.config?.weaponId) ?? null,
 )
 const previewWeapon = computed(
   () => props.snapshot?.inventory.weapons.find((w) => w.id === previewWeaponId.value) ?? null,
@@ -47,16 +46,14 @@ const previewConfig = computed(() =>
 watch(
   () => props.config,
   () => {
-    displaySort.value = props.config?.sortBy ?? 'expectation'
-    direction.value = props.config?.direction ?? 'desc'
     page.value = 1
   },
 )
-watch([displaySort, direction], () => {
+watch([() => props.displaySort, () => props.direction], () => {
   page.value = 1
 })
 watch(
-  [page, displaySort, direction],
+  [page, () => props.displaySort, () => props.direction],
   () => {
     if (results.value) results.value.scrollTop = 0
   },
@@ -64,7 +61,7 @@ watch(
 )
 const ordered = computed(() => {
   if (!props.config || !props.report) return []
-  const config = { ...props.config, sortBy: displaySort.value, direction: direction.value }
+  const config = { ...props.config, sortBy: props.displaySort, direction: props.direction }
   return props.report.results
     .map((result) => ({ source: result, sorted: { ...result, ...rate(result.stats, config) } }))
     .toSorted((a, b) => compareBuilds(a.sorted, b.sorted, config))
@@ -107,99 +104,32 @@ const previews = computed((): { builds: BuildPreview[]; error: string } => {
     return { builds: [], error: cause instanceof Error ? cause.message : String(cause) }
   }
 })
-const summaries = computed(() => {
-  const c = props.config
-  if (!c) return []
-  return [
-    `套装：${c.setMode === 'any' ? '不限' : [c.setA, ...(c.setMode === 'twoTwo' ? [c.setB] : [])].map((key) => gameName('sets', key)).join(' + ')}`,
-    ...(['sands', 'goblet', 'circlet'] as const).map(
-      (slot) => `${slotNames[slot]}：${c.mains[slot].map(statName).join(' / ') || '不限'}`,
-    ),
-    ...c.targets.map((t) => `${metricNames[t.key]}：${t.min ?? '不限'} 至 ${t.max ?? '不限'}`),
-    `星级：${c.rarities.join(' / ')}；等级：${c.minLevel} 至 ${c.maxLevel}；装备状态：${{ all: '全部', free: '仅未装备', current: '未装备 + 当前角色装备', equipped: '仅已装备' }[c.equipped]}`,
-    `搜索：${c.count} 套 / 不限时；${c.sortBy === 'expectation' ? '攻击 × 双暴期望' : metricNames[c.sortBy]}${c.direction === 'desc' ? '越高越好' : '越低越好'}；${c.includeNear ? '允许接近目标补齐' : '仅达标方案'}`,
-  ]
-})
+watch(() => previews.value.error, (message) => emit('previewError', message), { immediate: true })
 </script>
 <template>
   <section class="optimizer-result-view">
-    <header class="optimizer-result-context">
-      <div>
-        <strong>{{
-          character ? gameName('characters', character.key) : '暂无计算结果'
-        }}</strong><span v-if="snapshot">{{ snapshot.name }}</span
-        ><span v-if="report"
-          >{{ report.results.length }} 套 / {{ (report.elapsed / 1000).toFixed(1) }} 秒 / 访问
-          {{ report.nodes.toLocaleString('zh-CN') }} 个节点</span
-        >
-      </div>
-      <span v-if="running" class="pill processing">搜索中</span
-      ><span v-else-if="report?.complete && !error" class="pill success">搜索完成</span
-      ><button v-if="running" type="button" class="secondary" @click="$emit('stop')">
-        停止搜索</button
-      ><button type="button" class="secondary" @click="$emit('edit')">修改条件</button>
-    </header>
-    <p class="field-note">
-      计算常驻面板，不计队伍增益、共鸣和条件触发效果。攻击 × 双暴期望是排序指标，不等于技能伤害。
-    </p>
-    <details v-if="config" class="optimizer-report-conditions">
-      <summary>本次计算条件</summary>
-      <p>
-        搜索武器：{{
-          searchWeapon
-            ? `${gameName('weapons', searchWeapon.key)} · Lv.${searchWeapon.level} · 精${searchWeapon.refinement}`
-            : '不装备武器'
-        }}
-      </p>
-      <p v-for="summary in summaries" :key="summary">{{ summary }}</p>
-    </details>
-    <div class="optimizer-result-toolbar">
-      <label for="display-sort"
-        >排序<UiSelect
-          id="display-sort"
-          v-model="displaySort"
-          :options="[
-            { value: 'expectation', label: '攻击 × 双暴期望' },
-            ...METRICS.map((key) => ({ value: key, label: metricNames[key] })),
-          ]"
-      /></label>
-      <label for="display-direction"
-        >方向<UiSelect
-          id="display-direction"
-          v-model="direction"
-          :options="[
-            { value: 'desc', label: '从高到低' },
-            { value: 'asc', label: '从低到高' },
-          ]"
-      /></label>
-      <label class="checkbox-line"><input v-model="showWeapon" type="checkbox" />武器数值</label
-      ><label class="checkbox-line"
-        ><input v-model="showCharacter" type="checkbox" />人物基础属性</label
+    <div v-if="running" class="optimizer-search-loading">
+      <ProgressRoot
+        :model-value="searchProgress"
+        aria-label="配装搜索进度"
+        :aria-valuetext="searchProgress === null ? '正在准备搜索' : `已覆盖 ${Math.floor(searchProgress)}% 的候选组合`"
+        class="optimizer-search-progress"
       >
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle class="optimizer-search-track" cx="24" cy="24" r="20" />
+          <ProgressIndicator as-child>
+            <circle
+              class="optimizer-search-indicator"
+              cx="24" cy="24" r="20" pathLength="100"
+              :style="{ strokeDasharray: `${searchProgress === null ? 70 : Math.max(1, searchProgress)} 100` }"
+            />
+          </ProgressIndicator>
+        </svg>
+        <span v-if="searchProgress !== null" class="optimizer-search-percent" aria-hidden="true">{{ Math.floor(searchProgress) }}%</span>
+      </ProgressRoot>
+      <span role="status">{{ searchProgress === null ? '正在准备搜索' : '正在搜索全部候选' }}</span>
     </div>
-    <p class="field-note">
-      达标优先，未达标按缺口排序，仅重排已保留方案。排序依据原搜索武器的面板；两个勾选项只控制来源明细显示。
-    </p>
-    <p v-if="isPreview" class="banner warning">
-      搜索武器：{{ searchWeapon ? gameName('weapons', searchWeapon.key) : '不装备武器' }} ->
-      预览武器：{{
-        previewWeapon ? gameName('weapons', previewWeapon.key) : '不装备武器'
-      }}。仅更新面板与达标情况，保留原有顺序，不保证是新武器下的最优组合。收藏与导出使用预览武器。
-    </p>
-    <p v-if="stale" class="banner warning">条件已更改，当前仍为上次计算的方案，请重新计算。</p>
-    <p
-      v-if="cancelled || (report && !report.complete && !running && !error)"
-      class="banner warning"
-    >
-      {{ cancelled ? '搜索已停止' : '搜索未完成' }}。当前方案不能保证全局最优。
-    </p>
-    <p v-if="error || previews.error" class="error-message" role="alert">
-      {{ error || previews.error }}
-    </p>
-    <div v-if="running" class="search-progress">
-      <progress aria-label="配装搜索进行中"></progress><span>正在搜索全部候选</span>
-    </div>
-    <div ref="results" class="optimizer-result-list">
+    <div v-show="!running" ref="results" class="optimizer-result-list">
       <OptimizerResultRow
         v-for="build in previews.builds"
         :key="build.result.ids.join(',')"
@@ -223,7 +153,7 @@ const summaries = computed(() => {
         </p>
       </div>
     </div>
-    <footer class="optimizer-result-pagination">
+    <footer v-show="!running" class="optimizer-result-pagination">
       <span>共 {{ ordered.length }} 套</span
       ><button type="button" class="secondary" :disabled="page === 1" @click="page--">上一页</button
       ><span>{{ page }} / {{ pages }}</span

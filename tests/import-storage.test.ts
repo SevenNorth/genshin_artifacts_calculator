@@ -94,6 +94,7 @@ describe('IndexedDB workspace persistence', () => {
     const snapshot = createSnapshot(inventoryFixture(1), 'legacy.json')
     const config = {
       ...defaultConfig(),
+      setMode: 'any' as const,
       characterKey: 'RaidenShogun',
       weaponId: snapshot.inventory.weapons[0]!.id,
     }
@@ -163,6 +164,7 @@ describe('portable backups', () => {
       const snapshot = createSnapshot(inventoryFixture(), 'saved.json'),
         c = defaultConfig()
       c.characterKey = 'RaidenShogun'
+      c.setMode = 'any'
       c.weaponId = snapshot.inventory.weapons[0]!.id
       const result = solve(snapshot.inventory, c).results[0]!
       const saved = {

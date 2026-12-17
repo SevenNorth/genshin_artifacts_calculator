@@ -10,7 +10,9 @@ import {
 import { useWorkspace } from '../stores/workspace'
 import {
   defaultConfig,
+  METRICS,
   SLOTS,
+  type Metric,
   type SearchConfig,
   type SearchReport,
   type Snapshot,
@@ -18,12 +20,13 @@ import {
 } from '../domain/types'
 import { filterPool, validateConfig, validateConfigStep } from '../domain/solver'
 import type { BuildPreview } from '../domain/build-preview'
-import { characterInfo, weaponInfo, gameName, slotNames } from '../data/game'
+import { characterInfo, weaponInfo, gameName, slotNames, metricNames } from '../data/game'
 import { randomUUID } from '../utils/randomUUID'
 import OptimizerConfig from '../components/optimizer/OptimizerConfig.vue'
 import OptimizerResults from '../components/optimizer/OptimizerResults.vue'
 import OptimizerQuickEquipment from '../components/optimizer/OptimizerQuickEquipment.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
+import UiSelect from '../components/ui/UiSelect.vue'
 
 const store = useWorkspace()
 defineEmits<{ import: [] }>()
@@ -50,16 +53,29 @@ const report = ref<SearchReport | null>(null)
 const reportConfig = ref<SearchConfig>()
 const reportSnapshot = ref<Snapshot>()
 const previewWeaponId = ref('')
+const displaySort = ref<Metric | 'expectation'>('expectation')
+const displayDirection = ref<'asc' | 'desc'>('desc')
+const showWeapon = ref(false)
+const showCharacter = ref(false)
 const emptyInventory: Inventory = { characters: [], weapons: [], artifacts: [] }
 const previewConfig = computed(() => ({
   ...(reportConfig.value ?? defaultConfig()),
   weaponId: previewWeaponId.value,
 }))
+const searchWeapon = computed(() => reportSnapshot.value?.inventory.weapons.find(
+  (weapon) => weapon.id === reportConfig.value?.weaponId,
+))
+const previewWeapon = computed(() => reportSnapshot.value?.inventory.weapons.find(
+  (weapon) => weapon.id === previewWeaponId.value,
+))
 watch(reportConfig, (value) => {
   previewWeaponId.value = value?.weaponId ?? ''
+  displaySort.value = value?.sortBy ?? 'expectation'
+  displayDirection.value = value?.direction ?? 'desc'
 })
 const running = ref(false)
 const error = ref('')
+const previewError = ref('')
 const stale = ref(false)
 const cancelled = ref(false)
 let worker: Worker | undefined
@@ -237,8 +253,7 @@ async function save(build: BuildPreview) {
         <button type="button" :aria-pressed="view === 'config'" @click="view = 'config'">
           配置条件</button
         ><button type="button" :aria-pressed="view === 'results'" @click="view = 'results'">
-          计算结果<span v-if="report"> {{ report.results.length }}</span
-          ><span v-if="running"> · 搜索中</span>
+          计算结果
         </button>
       </nav>
       <OptimizerQuickEquipment
@@ -253,6 +268,26 @@ async function save(build: BuildPreview) {
         :search-weapon-id="reportConfig?.weaponId"
         @preview-weapon="previewWeaponId = $event"
       />
+      <div v-show="view === 'results'" class="optimizer-result-toolbar">
+        <label for="display-sort">排序<UiSelect
+          id="display-sort"
+          v-model="displaySort"
+          :options="[
+            { value: 'expectation', label: '攻击 × 双暴期望' },
+            ...METRICS.map((key) => ({ value: key, label: metricNames[key] })),
+          ]"
+        /></label>
+        <label for="display-direction">方向<UiSelect
+          id="display-direction"
+          v-model="displayDirection"
+          :options="[
+            { value: 'desc', label: '从高到低' },
+            { value: 'asc', label: '从低到高' },
+          ]"
+        /></label>
+        <label class="checkbox-line"><input v-model="showWeapon" type="checkbox" />武器数值</label>
+        <label class="checkbox-line"><input v-model="showCharacter" type="checkbox" />人物基础属性</label>
+      </div>
       <div class="optimizer-toolbar-actions">
         <div ref="countField" class="optimizer-count-field">
           <label for="optimizer-count">目标方案数量</label>
@@ -303,12 +338,26 @@ async function save(build: BuildPreview) {
           <Play :size="15" />{{ reportConfig ? '重新计算' : '开始计算' }}
         </button>
       </div>
+      <div class="optimizer-toolbar-status" aria-live="polite">
+        <p v-if="countError" class="error-message" role="alert">{{ countError }}</p>
+        <p v-if="error || (view === 'results' && previewError)" class="error-message" role="alert">
+          {{ error || previewError }}
+        </p>
+        <p v-if="cancelled && stale && view === 'config'" class="banner warning">
+          条件已修改，搜索已停止。结果视图保留上次已找到的方案。
+        </p>
+        <template v-if="view === 'results'">
+          <p v-if="reportConfig && previewWeaponId !== reportConfig.weaponId" class="banner warning">
+            搜索武器：{{ searchWeapon ? gameName('weapons', searchWeapon.key) : '不装备武器' }} ->
+            预览武器：{{ previewWeapon ? gameName('weapons', previewWeapon.key) : '不装备武器' }}。仅更新面板与达标情况，保留原有顺序，不保证是新武器下的最优组合。收藏与导出使用预览武器。
+          </p>
+          <p v-if="stale" class="banner warning">条件已更改，当前仍为上次计算的方案，请重新计算。</p>
+          <p v-if="cancelled || (report && !report.complete && !running && !error)" class="banner warning">
+            {{ cancelled ? '搜索已停止' : '搜索未完成' }}。当前方案不能保证全局最优。
+          </p>
+        </template>
+      </div>
     </header>
-    <p v-if="countError" class="error-message" role="alert">{{ countError }}</p>
-    <p v-if="error && view === 'config'" class="error-message" role="alert">{{ error }}</p>
-    <p v-if="cancelled && stale && view === 'config'" class="banner warning">
-      条件已修改，搜索已停止。结果视图保留上次已找到的方案。
-    </p>
     <OptimizerConfig
       ref="configEditor"
       v-show="view === 'config'"
@@ -321,16 +370,17 @@ async function save(build: BuildPreview) {
     />
     <OptimizerResults
       v-model:preview-weapon-id="previewWeaponId"
+      :display-sort="displaySort"
+      :direction="displayDirection"
+      :show-weapon="showWeapon"
+      :show-character="showCharacter"
       v-show="view === 'results'"
       :snapshot="reportSnapshot"
       :config="reportConfig"
       :report="report"
       :running="running"
-      :stale="stale"
-      :cancelled="cancelled"
       :error="error"
-      @edit="view = 'config'"
-      @stop="stop"
+      @preview-error="previewError = $event"
       @save="save"
     />
   </div>

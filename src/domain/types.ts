@@ -108,6 +108,7 @@ export interface SearchReport {
   complete: boolean
   poolSizes: number[]
   combinations: number
+  coveredCombinations: number
 }
 export interface SavedBuild {
   id: string
@@ -134,7 +135,7 @@ export function defaultConfig(): SearchConfig {
   return {
     characterKey: '',
     weaponId: '',
-    setMode: 'any',
+    setMode: 'four',
     setA: '',
     setB: '',
     mains: { sands: [], goblet: [], circlet: [] },
