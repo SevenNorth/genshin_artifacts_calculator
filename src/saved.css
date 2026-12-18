@@ -57,6 +57,16 @@ main:has(> .saved-page) { display: flex; flex-direction: column; padding-bottom:
 .saved-weapon-card dt { color: var(--muted); }
 .saved-weapon-card dd { margin: 0; font-variant-numeric: tabular-nums; }
 .saved-error { color: #dc2626; margin: 8px 0; }
+.optimizer-set-effects.saved-weapon-details {
+  width: min(480px, calc(100vw - 24px));
+  max-height: none;
+  overflow: visible;
+}
+.saved-weapon-details .armory-detail-stats { margin-top: 12px; }
+.saved-entry :is(.saved-weapon-card, .artifact-card):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
 @media (max-width: 1500px) {
   .saved-entry .optimizer-result-row { grid-template-columns: minmax(0, 1fr) 160px; }
   .saved-entry .optimizer-result-artifacts { grid-column: 1 / -1; }

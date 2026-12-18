@@ -11,8 +11,10 @@ import * as importModule from '../src/domain/import'
 import { saveWorkspace } from '../src/storage/db'
 import { gameName } from '../src/data/game'
 import { inventoryFixture } from './fixtures'
+import { setDetail, weaponDetail } from '../src/data/details'
 
 vi.mock('../src/storage/db', () => ({ saveWorkspace: vi.fn().mockResolvedValue(undefined), loadWorkspace: vi.fn() }))
+vi.mock('../src/data/details', () => ({ setDetail: vi.fn(), weaponDetail: vi.fn() }))
 let app: App | undefined
 afterEach(() => {
   app?.unmount()
@@ -20,6 +22,8 @@ afterEach(() => {
   document.body.innerHTML = ''
   vi.restoreAllMocks()
   vi.mocked(saveWorkspace).mockReset().mockResolvedValue(undefined)
+  vi.mocked(setDetail).mockReset()
+  vi.mocked(weaponDetail).mockReset()
 })
 async function settle() {
   await nextTick()
@@ -133,5 +137,82 @@ describe('saved builds page', () => {
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await settle()
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('方案名称保存失败')
+  })
+
+  it('loads saved weapon details on hover and keeps refinement previews read-only', async () => {
+    vi.mocked(weaponDetail).mockResolvedValue({
+      name: '合成武器效果', refinements: Array.from({ length: 5 }, (_, index) => `合成精炼效果 ${index + 1}`), lore: '合成武器描述',
+    })
+    const saved = savedFixture(1)
+    saved.weapon!.refinement = 3
+    const store = await mountPage([saved])
+    store.data.config.weaponId = 'different-weapon'
+    const original = JSON.stringify(store.data.saved)
+    expect(weaponDetail).not.toHaveBeenCalled()
+    const card = document.querySelector<HTMLElement>('.saved-weapon-card')!
+    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await vi.waitFor(() => expect(document.querySelector('.saved-weapon-details')?.textContent).toContain('合成精炼效果 3'))
+    expect(weaponDetail).toHaveBeenCalledWith(saved.weapon!.key, 'zh-CN')
+    expect(document.querySelector('.saved-weapon-details')?.textContent).toContain('合成武器描述')
+    button('R5').click()
+    await settle()
+    expect(document.querySelector('.saved-weapon-details')?.textContent).toContain('合成精炼效果 5')
+    expect(JSON.stringify(store.data.saved)).toBe(original)
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.waitFor(() => expect(document.querySelector('.saved-weapon-details')).toBeNull())
+  })
+
+  it('shows the hovered artifact set effects and the matching piece description on keyboard focus', async () => {
+    vi.mocked(setDetail).mockResolvedValue({
+      bonuses: [{ pieces: 2, description: '合成两件套效果' }, { pieces: 4, description: '合成四件套效果' }],
+      lore: ['合成花描述', '合成羽描述', '合成沙描述', '合成杯描述', '合成冠描述'],
+    })
+    await mountPage([savedFixture(1)])
+    expect(setDetail).not.toHaveBeenCalled()
+    const cards = document.querySelectorAll<HTMLElement>('.artifact-card')
+    cards[0]!.focus()
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('合成花描述'))
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('合成两件套效果')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('合成四件套效果')
+    expect(document.querySelector('[role="tooltip"] .armory-lore')?.textContent).toContain('合成花描述')
+    expect(document.querySelector('[role="tooltip"]')?.textContent).not.toContain('生之花描述')
+    cards[1]!.focus()
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('合成羽描述'))
+    expect(document.querySelector('[role="tooltip"]')?.textContent).not.toContain('合成花描述')
+    expect(setDetail).toHaveBeenCalledWith('EmblemOfSeveredFate', 'zh-CN')
+    cards[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull())
+  })
+
+  it('shows hover loading failures and retries both detail types', async () => {
+    vi.mocked(weaponDetail).mockRejectedValueOnce(new Error('synthetic failure')).mockResolvedValue({
+      name: '合成武器效果', refinements: ['合成精炼效果'], lore: '合成武器描述',
+    })
+    vi.mocked(setDetail).mockRejectedValueOnce(new Error('synthetic set failure')).mockResolvedValue({
+      bonuses: [{ pieces: 2, description: '合成两件套效果' }], lore: [],
+    })
+    await mountPage([savedFixture(1)])
+    const weapon = document.querySelector<HTMLElement>('.saved-weapon-card')!
+    weapon.focus()
+    await vi.waitFor(() => expect(document.querySelector('.saved-weapon-details [role="alert"]')?.textContent).toContain('加载失败'))
+    button('重试').click()
+    await vi.waitFor(() => expect(document.querySelector('.saved-weapon-details')?.textContent).toContain('合成武器描述'))
+    weapon.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+    document.querySelector<HTMLElement>('.artifact-card')!.focus()
+    await vi.waitFor(() => expect(document.querySelector('[role="alert"]')?.textContent).toContain('synthetic set failure'))
+    button('重试').click()
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('合成两件套效果'))
+    expect(document.querySelector('[role="tooltip"] .armory-lore')).toBeNull()
+  })
+
+  it('does not offer weapon hover details for an unarmed saved build', async () => {
+    await mountPage([{ ...savedFixture(1), weapon: null }])
+    const card = document.querySelector<HTMLElement>('.saved-weapon-card')!
+    expect(card.hasAttribute('tabindex')).toBe(false)
+    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(document.querySelector('.saved-weapon-details')).toBeNull()
+    expect(weaponDetail).not.toHaveBeenCalled()
   })
 })

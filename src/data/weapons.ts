@@ -55,7 +55,7 @@ export const emptyWeaponFilters = (): WeaponFilters => ({
 const normalize = (value: string) =>
   value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim()
 const compareText = (a: string, b: string) => a.localeCompare(b, locale.value)
-export const weaponLevelCap = (row: WeaponRow) =>
+export const weaponLevelCap = (row: Pick<Weapon, 'ascension'> & { maxLevel?: number | null }) =>
   Math.min([20, 40, 50, 60, 70, 80, 90][row.ascension]!, row.maxLevel ?? Infinity)
 
 function capturedExp(snapshot: Snapshot, weapon: Weapon): number | null {

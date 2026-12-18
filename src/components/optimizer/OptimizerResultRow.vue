@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Bookmark, Check, Download } from 'lucide-vue-next'
-import { TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
+import {
+  TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent,
+  HoverCardRoot, HoverCardTrigger, HoverCardPortal, HoverCardContent,
+} from 'reka-ui'
 import type { BuildView } from '../../domain/build-view'
 import type { Character, Metric } from '../../domain/types'
 import { downloadJson } from '../../domain/import'
 import { formatMetric, gameName, metricNames } from '../../data/game'
 import ArtifactCard from '../ArtifactCard.vue'
+import OptimizerSetEffect from './OptimizerSetEffect.vue'
 
 const props = defineProps<{
   build: BuildView
@@ -14,7 +18,13 @@ const props = defineProps<{
   isSaved: boolean
   isSaving: boolean
   hideSave?: boolean
+  showArtifactDetails?: boolean
 }>()
+const hoveredArtifactId = ref('')
+function setArtifactOpen(id: string, open: boolean) {
+  if (open) hoveredArtifactId.value = id
+  else if (hoveredArtifactId.value === id) hoveredArtifactId.value = ''
+}
 defineEmits<{ save: [build: BuildView] }>()
 const metrics = computed(() => [
   ...new Set<Metric>([
@@ -95,12 +105,24 @@ function exportGood() {
     </div>
     <slot name="weapon" />
     <div class="optimizer-result-artifacts">
-      <ArtifactCard
+      <HoverCardRoot
         v-for="artifact in build.artifacts"
         :key="artifact.id"
-        :artifact="artifact"
-        compact
-      />
+        :open="!!showArtifactDetails && hoveredArtifactId === artifact.id"
+        :open-delay="120"
+        :close-delay="150"
+        :enable-touch="showArtifactDetails"
+        @update:open="setArtifactOpen(artifact.id, $event)"
+      >
+        <HoverCardTrigger as-child>
+          <ArtifactCard :artifact="artifact" compact :tabindex="showArtifactDetails ? 0 : undefined" @keydown.esc="hoveredArtifactId = ''" />
+        </HoverCardTrigger>
+        <HoverCardPortal v-if="showArtifactDetails">
+          <HoverCardContent class="optimizer-set-effects" side="right" :side-offset="8" :collision-padding="10" role="tooltip" :aria-label="`${gameName('sets', artifact.setKey)}套装效果与描述`">
+            <OptimizerSetEffect :set-key="artifact.setKey" :slot="artifact.slotKey" />
+          </HoverCardContent>
+        </HoverCardPortal>
+      </HoverCardRoot>
     </div>
   </article>
 </template>

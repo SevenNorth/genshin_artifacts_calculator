@@ -95,6 +95,8 @@ The saved-builds page shows the total number of builds and the three characters 
 
 Builds appear in saved-list order, 10 per page, with their stat panel, weapon, and five artifacts. You can rename, delete, or export them as GOOD. Display and export use the character and equipment copies stored in the saved build, independently of the active snapshot.
 
+Hover over a weapon card for the same details used on the weapons page, including base stats, refinement effects, and lore. Refinement switches only preview descriptions and do not change the saved build. Hover over an artifact for its set bonuses and that piece's description. Keyboard focus also opens details; Escape closes them. Failed loads offer a retry.
+
 ## Data and backups
 
 Inventory, original imported JSON, settings, saved builds, and appearance preferences are stored in IndexedDB for the current site. Equipment with identical stats remains separate instances. Deleting a snapshot does not delete equipment copies held in saved builds.

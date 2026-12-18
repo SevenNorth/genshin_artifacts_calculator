@@ -132,7 +132,7 @@ async function saveName() {
             <span>{{ new Date(saved.savedAt).toLocaleString('zh-CN') }}</span>
             <button type="button" class="icon-button danger" :disabled="isDeleting" :aria-label="`删除收藏 ${saved.name}`" @click="askRemove(saved.id)"><Trash2 :size="17" /></button>
           </div>
-          <OptimizerResultRow :build="{ ...saved, rank: (page - 1) * 10 + index + 1 }" :character="saved.character" :is-saved="true" :is-saving="false" hide-save>
+          <OptimizerResultRow :build="{ ...saved, rank: (page - 1) * 10 + index + 1 }" :character="saved.character" :is-saved="true" :is-saving="false" hide-save show-artifact-details>
             <template #weapon><SavedWeaponCard :weapon="saved.weapon" /></template>
           </OptimizerResultRow>
         </div>

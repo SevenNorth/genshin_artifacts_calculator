@@ -873,6 +873,9 @@ main:has(> .optimizer-workspace) {
   color: var(--accent);
   margin-bottom: 4px;
 }
+.optimizer-set-effects .optimizer-set-lore {
+  margin-top: 12px;
+}
 @media (max-width: 600px) {
   .optimizer-set-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
