@@ -744,6 +744,10 @@ main:has(> .relic-page) {
   gap: 20px;
   align-items: start;
 }
+.relic-detail-layout > .relic-card {
+  block-size: auto;
+  min-block-size: 314px;
+}
 .relic-detail-layout .relic-card-heading > strong {
   font-size: 18px;
 }
@@ -769,6 +773,13 @@ main:has(> .relic-page) {
 .relic-detail-layout .relic-card-owner {
   font-size: 15px;
 }
+.relic-detail-description {
+  margin: 0 12px 12px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.relic-detail-description p { margin: 0; }
+.relic-detail-description p + p { margin-top: 8px; }
 .relic-detail-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

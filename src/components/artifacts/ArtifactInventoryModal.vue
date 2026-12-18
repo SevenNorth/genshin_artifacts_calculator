@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import type { SetDetail } from '@gdt/game-data/details'
 import { ArrowLeft, ArrowRight, X } from 'lucide-vue-next'
 import {
   formatArtifactValue,
@@ -9,9 +10,12 @@ import {
 } from '../../data/artifacts'
 import { inferArtifactRolls } from '../../data/artifact-rolls'
 import { statName } from '../../data/game'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
+import { SLOTS } from '../../domain/types'
+import { setDetail } from '../../data/details'
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog'
 import ArtifactInventoryCard from './ArtifactInventoryCard.vue'
+import GameText from '../characters/GameText.vue'
 
 const props = defineProps<{
   row: ArtifactRow | null
@@ -20,6 +24,34 @@ const props = defineProps<{
   total: number
 }>()
 const emit = defineEmits<{ close: []; step: [delta: number] }>()
+const detail = ref<SetDetail>()
+const isDescriptionLoading = ref(false)
+const hasDescriptionError = ref(false)
+const retry = ref(0)
+const description = computed(() => props.row
+  ? detail.value?.lore[SLOTS.indexOf(props.row.artifact.slotKey)]
+  : undefined,
+)
+watch(
+  [() => props.row?.artifact.setKey, locale, retry],
+  async ([key, language], _, onCleanup) => {
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
+    detail.value = undefined
+    hasDescriptionError.value = false
+    isDescriptionLoading.value = !!key
+    if (!key) return
+    try {
+      const loaded = await setDetail(key, language)
+      if (!cancelled) detail.value = loaded
+    } catch {
+      if (!cancelled) hasDescriptionError.value = true
+    } finally {
+      if (!cancelled) isDescriptionLoading.value = false
+    }
+  },
+  { immediate: true },
+)
 const rolls = computed(() => (props.row ? inferArtifactRolls(props.row.artifact) : []))
 const rollCount = computed(() =>
   rolls.value.length && rolls.value.every((line) => line.length)
@@ -76,7 +108,16 @@ function onKeydown(event: KeyboardEvent) {
         </header>
         <div class="relic-detail-body">
           <div class="relic-detail-layout">
-            <ArtifactInventoryCard :row="row" still />
+            <ArtifactInventoryCard :row="row" still>
+              <template #description>
+                <p v-if="isDescriptionLoading" class="relic-detail-description muted" role="status">{{ t('artifactDescriptionLoading') }}</p>
+                <div v-else-if="hasDescriptionError" class="relic-detail-description" role="alert">
+                  <p>{{ t('artifactDescriptionError') }}</p>
+                  <button type="button" class="text-button" @click="retry++">{{ t('retry') }}</button>
+                </div>
+                <GameText v-else-if="description" class="relic-detail-description armory-lore muted" :text="description" />
+              </template>
+            </ArtifactInventoryCard>
             <div class="relic-detail-numbers">
               <dl class="relic-detail-metrics">
                 <div :title="t('artifactCvHint')">

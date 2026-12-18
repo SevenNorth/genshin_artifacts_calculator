@@ -5,6 +5,7 @@ import CharacterModal from '../src/components/characters/CharacterModal.vue'
 import { buildRoster, type CharacterView } from '../src/data/characters'
 import { createSnapshot } from '../src/domain/import'
 import { inventoryFixture } from './fixtures'
+import * as detailsModule from '../src/data/details'
 
 vi.mock('../src/data/details', () => ({
   characterDetail: async () => ({
@@ -37,6 +38,7 @@ afterEach(async () => {
   app = undefined
   await nextTick()
   document.body.innerHTML = ''
+  vi.restoreAllMocks()
 })
 
 async function settle() {
@@ -85,6 +87,21 @@ function pointerDown(element: Element) {
 }
 
 describe('character dialog and detail popover', () => {
+  it('shows piece lore below set effects using the shared divider and italic style', async () => {
+    vi.spyOn(detailsModule, 'setDetail').mockResolvedValue({
+      bonuses: [{ pieces: 2, description: '合成套装效果' }],
+      lore: ['合成花描述', '合成羽描述', '合成沙描述', '合成杯描述', '合成冠描述'],
+    })
+    const { panel } = await openCharacter()
+    const pieces = document.querySelectorAll('.character-artifact-piece')
+    pieces[0]!.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await vi.waitFor(() => expect(panel()?.querySelector('.armory-lore')?.textContent).toContain('合成花描述'))
+    expect(panel()?.textContent).toContain('合成套装效果')
+    expect(panel()?.textContent).not.toContain('生之花描述')
+    pieces[1]!.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    await vi.waitFor(() => expect(panel()?.querySelector('.armory-lore')?.textContent).toContain('合成羽描述'))
+    expect(panel()?.querySelector('.armory-lore')?.textContent).not.toContain('合成花描述')
+  })
   it('shows circular upgrade markers beside equipped substats while retaining tier bars', async () => {
     const inventory = inventoryFixture(1)
     inventory.artifacts[0]!.level = 4

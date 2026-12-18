@@ -8,6 +8,7 @@ import { createSnapshot } from '../src/domain/import'
 import { locale } from '../src/i18n'
 import { inventoryFixture } from './fixtures'
 import type { Artifact } from '../src/domain/types'
+import * as detailsModule from '../src/data/details'
 
 let app: App | undefined
 afterEach(async () => {
@@ -333,8 +334,13 @@ describe('artifact filters and views', () => {
     expect(frames.size).toBe(0)
   }, 20000)
 
-  it('opens set-slot summaries in the bag and shows source-style detail without set descriptions', async () => {
+  it('opens set-slot summaries and shows piece lore below the set name only in the detail card', async () => {
+    const load = vi.spyOn(detailsModule, 'setDetail').mockResolvedValue({
+      bonuses: [], lore: ['合成花描述', '合成羽描述', '合成沙描述', '合成杯描述', '合成冠描述'],
+    })
     const { persist } = await mountPage(inventoryFixture(1).artifacts)
+    expect(load).not.toHaveBeenCalled()
+    expect(document.querySelector('.relic-card-grid .relic-detail-description')).toBeNull()
     const opener = document.querySelector<HTMLButtonElement>('.relic-card-open')!
     opener.focus()
     opener.click()
@@ -342,11 +348,16 @@ describe('artifact filters and views', () => {
     expect(document.querySelectorAll('.relic-detail-metrics > div')).toHaveLength(4)
     expect(document.querySelectorAll('.relic-roll-details li')).toHaveLength(3)
     expect(document.querySelector('.relic-roll-details')?.textContent).toMatch(/\d+\.\d{2}%/)
-    expect(document.querySelector('.relic-detail-description')).toBeNull()
+    await vi.waitFor(() => expect(document.querySelector('.relic-detail-description')?.textContent).toContain('合成花描述'))
+    const description = document.querySelector('.relic-detail-description')!
+    expect(description.classList.contains('armory-lore')).toBe(true)
+    expect(description.previousElementSibling?.classList.contains('relic-card-set')).toBe(true)
+    expect(description.nextElementSibling?.classList.contains('relic-card-owner')).toBe(true)
     const title = document.querySelector('.relic-detail-header h1')?.textContent
     button('下一件圣遗物').click()
     await settle()
     expect(document.querySelector('.relic-detail-header h1')?.textContent).not.toBe(title)
+    expect(document.querySelector('.relic-detail-description')?.textContent).toContain('合成羽描述')
     button('关闭').click()
     await vi.waitFor(() => expect(document.querySelector('.relic-detail-dialog')).toBeNull())
     await vi.waitFor(() => expect(document.activeElement).toBe(opener))
@@ -356,6 +367,37 @@ describe('artifact filters and views', () => {
     await settle()
     expect(document.querySelectorAll('.relic-tile')).toHaveLength(1)
     expect(button('生之花').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('shows an artifact description error, supports retry and omits missing lore', async () => {
+    const load = vi.spyOn(detailsModule, 'setDetail')
+      .mockRejectedValueOnce(new Error('synthetic description failure'))
+      .mockResolvedValue({ bonuses: [], lore: [] })
+    await mountPage(inventoryFixture(1).artifacts)
+    document.querySelector<HTMLButtonElement>('.relic-card-open')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.relic-detail-dialog [role="alert"]')?.textContent).toContain('圣遗物描述加载失败'))
+    button('重试').click()
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2))
+    await settle()
+    expect(document.querySelector('.relic-detail-description')).toBeNull()
+  })
+
+  it('ignores an older description request after navigating to another set', async () => {
+    let resolveFirst!: (value: Awaited<ReturnType<typeof detailsModule.setDetail>>) => void
+    const first = new Promise<Awaited<ReturnType<typeof detailsModule.setDetail>>>((resolve) => { resolveFirst = resolve })
+    vi.spyOn(detailsModule, 'setDetail').mockImplementation((key) => key === 'EmblemOfSeveredFate'
+      ? first : Promise.resolve({ bonuses: [], lore: ['', '当前羽描述'] }))
+    const artifacts = inventoryFixture(1).artifacts.slice(0, 2)
+    artifacts[1]!.setKey = 'GladiatorsFinale'
+    await mountPage(artifacts)
+    document.querySelector<HTMLButtonElement>('.relic-card-open')!.click()
+    await vi.waitFor(() => expect(document.querySelector('.relic-detail-dialog [role="status"]')).not.toBeNull())
+    button('下一件圣遗物').click()
+    await vi.waitFor(() => expect(document.querySelector('.relic-detail-description')?.textContent).toContain('当前羽描述'))
+    resolveFirst({ bonuses: [], lore: ['过期花描述', '过期羽描述'] })
+    await settle()
+    expect(document.querySelector('.relic-detail-description')?.textContent).toContain('当前羽描述')
+    expect(document.querySelector('.relic-detail-description')?.textContent).not.toContain('过期')
   })
 
   it('closes the sheet on snapshot changes and supports English controls', async () => {

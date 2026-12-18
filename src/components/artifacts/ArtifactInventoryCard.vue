@@ -75,6 +75,7 @@ const upgradeCounts = computed(() => rolls.value.map((rolls) => rolls.length ? r
         :aria-label="t('weaponLocked')"
       />
     </div>
+    <slot name="description" />
     <footer class="relic-card-owner" :class="{ 'is-unequipped': !row.artifact.location }">
       <template v-if="row.artifact.location"
         ><GameIcon kind="character" :item-key="row.artifact.location" :rarity="0" /><span>{{

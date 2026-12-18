@@ -612,7 +612,7 @@ const tipName = computed(
                     />
                   </div>
                 </section>
-                <GameText v-if="pieceLore" class="muted" :text="pieceLore"
+                <GameText v-if="pieceLore" class="armory-lore muted" :text="pieceLore"
               /></template>
               <template v-else-if="activeEntry"
                 ><template v-if="tab === 'attributes' && tip.kind === 'talent'"

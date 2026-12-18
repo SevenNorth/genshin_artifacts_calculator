@@ -115,6 +115,8 @@ const messages = {
   loadingDetails: ['正在加载角色说明', 'Loading character details'],
   detailsError: ['角色说明加载失败，请重试。', 'Could not load character details. Please retry.'],
   retry: ['重试', 'Retry'],
+  artifactDescriptionLoading: ['正在加载圣遗物描述', 'Loading artifact description'],
+  artifactDescriptionError: ['圣遗物描述加载失败，请重试。', 'Could not load artifact description. Please retry.'],
   noDetails: ['暂无对应说明', 'No details available'],
   sets: ['套装与副属性', 'Sets & substats'],
   pieces: ['{count} 件', '{count}-piece'],
