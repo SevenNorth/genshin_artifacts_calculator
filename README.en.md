@@ -89,6 +89,12 @@ Search runs in a Web Worker using branch and bound over the full filtered candid
 
 You can switch between configuration and results. Changing conditions during a search stops it and keeps results already returned. Switching the active snapshot stops the search and clears results. Leaving the calculator terminates the search; unsaved results do not survive a refresh. The result character and weapon are locked. Saving or exporting uses equipment and stats from that search report, regardless of later configuration changes.
 
+## Saved builds
+
+The saved-builds page shows the total number of builds and the three characters with the most saved builds. Ties are ordered by character key. The character picker reuses the calculator's element, rarity, and sorting controls and only lists characters with saved builds. Filtering does not change the top statistics.
+
+Builds appear in saved-list order, 10 per page, with their stat panel, weapon, and five artifacts. You can rename, delete, or export them as GOOD. Display and export use the character and equipment copies stored in the saved build, independently of the active snapshot.
+
 ## Data and backups
 
 Inventory, original imported JSON, settings, saved builds, and appearance preferences are stored in IndexedDB for the current site. Equipment with identical stats remains separate instances. Deleting a snapshot does not delete equipment copies held in saved builds.

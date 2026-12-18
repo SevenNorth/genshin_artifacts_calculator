@@ -13,6 +13,7 @@ const props = defineProps<{
   character: Character
   isSaved: boolean
   isSaving: boolean
+  hideSave?: boolean
 }>()
 defineEmits<{ save: [build: BuildView] }>()
 const metrics = computed(() => [
@@ -85,13 +86,14 @@ function exportGood() {
         </TooltipRoot>
       </dl>
       <div class="optimizer-build-actions">
-        <button type="button" class="text-button optimizer-save" :class="{ 'is-saved': isSaved }" :disabled="isSaved || isSaving" @click="$emit('save', build)">
+        <button v-if="!hideSave" type="button" class="text-button optimizer-save" :class="{ 'is-saved': isSaved }" :disabled="isSaved || isSaving" @click="$emit('save', build)">
           <Check v-if="isSaved" :size="14" /><Bookmark v-else :size="14" />{{ isSaving ? '收藏中' : isSaved ? '已收藏' : '收藏' }}</button
         ><button type="button" class="text-button" @click="exportGood">
           <Download :size="14" />导出方案
         </button>
       </div>
     </div>
+    <slot name="weapon" />
     <div class="optimizer-result-artifacts">
       <ArtifactCard
         v-for="artifact in build.artifacts"

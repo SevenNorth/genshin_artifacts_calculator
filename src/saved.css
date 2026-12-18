@@ -1,0 +1,70 @@
+main:has(> .saved-page) { display: flex; flex-direction: column; padding-bottom: 16px; scrollbar-gutter: auto; }
+.saved-page { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.saved-toolbar { flex: none; padding: 14px 18px; margin-bottom: 12px; }
+.saved-statistics, .saved-top-characters, .saved-character-count, .saved-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.saved-statistics { gap: 24px; }
+.saved-total { white-space: nowrap; }
+.saved-total strong { color: var(--accent); font-size: 1.4rem; margin: 0 4px; }
+.saved-top-characters { margin-left: auto; justify-content: flex-end; font-size: 0.8rem; }
+.saved-character-count { gap: 6px; }
+.saved-character-count .game-icon, .saved-heading .game-icon { width: 32px; height: 32px; border-radius: 5px; flex-shrink: 0; }
+.saved-filters { font-size: 0.8rem; }
+.saved-results { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.saved-page > .pagination { flex: none; margin: 12px 0 0; }
+.saved-results > .empty-state { min-height: 100%; }
+.saved-page .saved-entry { margin-bottom: 16px; }
+.saved-entry .optimizer-result-row {
+  /* 两处 12px 分区间距与四处 8px 圣遗物间距，共占 56px。 */
+  grid-template-columns: repeat(2, minmax(0, calc((100% - 56px) / 7))) minmax(0, 1fr);
+  padding-top: 0;
+}
+.saved-entry .saved-weapon-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  font-size: 0.77rem;
+}
+.saved-weapon-art { flex-shrink: 0; height: 96px; }
+.saved-weapon-art .game-icon {
+  width: 100%;
+  height: 96px;
+  border-radius: 0;
+  background: transparent;
+}
+.saved-weapon-art img { padding: 6px; }
+.saved-weapon-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding: 9px;
+}
+.saved-entry .optimizer-result-artifacts { width: 100%; }
+.saved-entry .artifact-card .artifact-art {
+  min-height: 96px;
+  padding: 10px 10px 27px;
+}
+.saved-entry .artifact-card .artifact-art .game-icon { width: 60px; height: 66px; top: 8px; }
+.saved-entry .artifact-card .artifact-art b { font-size: 1.1rem; }
+.saved-entry .artifact-stars { left: 10px; bottom: 8px; font-size: 0.75rem; }
+.saved-entry .level-badge { right: 9px; bottom: 8px; }
+.saved-entry .artifact-card .artifact-content dl { min-height: 84px; margin-top: 9px; margin-bottom: 8px; }
+.saved-weapon-card strong { overflow-wrap: anywhere; }
+.saved-weapon-card dl { margin-top: auto; }
+.saved-weapon-card dl > div { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; }
+.saved-weapon-card dt { color: var(--muted); }
+.saved-weapon-card dd { margin: 0; font-variant-numeric: tabular-nums; }
+.saved-error { color: #dc2626; margin: 8px 0; }
+@media (max-width: 1500px) {
+  .saved-entry .optimizer-result-row { grid-template-columns: minmax(0, 1fr) 160px; }
+  .saved-entry .optimizer-result-artifacts { grid-column: 1 / -1; }
+  .saved-entry .optimizer-build-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .saved-statistics { gap: 12px; }
+  .saved-entry .optimizer-result-row { grid-template-columns: minmax(0, 1fr); }
+  .saved-heading { flex-wrap: wrap; gap: 6px; }
+  .saved-heading input { flex-basis: calc(100% - 48px); }
+}

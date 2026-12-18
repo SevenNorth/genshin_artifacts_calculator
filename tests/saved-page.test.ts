@@ -1,0 +1,137 @@
+// @vitest-environment happy-dom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApp, h, nextTick, type App } from 'vue'
+import { createPinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import SavedPage from '../src/pages/SavedPage.vue'
+import { useWorkspace } from '../src/stores/workspace'
+import { defaultConfig, type SavedBuild } from '../src/domain/types'
+import { solve } from '../src/domain/solver'
+import * as importModule from '../src/domain/import'
+import { saveWorkspace } from '../src/storage/db'
+import { gameName } from '../src/data/game'
+import { inventoryFixture } from './fixtures'
+
+vi.mock('../src/storage/db', () => ({ saveWorkspace: vi.fn().mockResolvedValue(undefined), loadWorkspace: vi.fn() }))
+let app: App | undefined
+afterEach(() => {
+  app?.unmount()
+  app = undefined
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+  vi.mocked(saveWorkspace).mockReset().mockResolvedValue(undefined)
+})
+async function settle() {
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
+}
+function savedFixture(id: number, key = 'RaidenShogun'): SavedBuild {
+  const inventory = inventoryFixture(1)
+  const config = { ...defaultConfig(), setMode: 'any' as const, characterKey: 'RaidenShogun', weaponId: 'w0' }
+  return {
+    id: `saved-${id}`, name: `收藏 ${id}`, savedAt: id, snapshotId: 'deleted-snapshot',
+    character: { ...inventory.characters[0]!, key }, weapon: inventory.weapons[0]!,
+    config: { ...config, characterKey: key }, artifacts: inventory.artifacts,
+    result: solve(inventory, config).results[0]!,
+  }
+}
+async function mountPage(saved: SavedBuild[]) {
+  const pinia = createPinia()
+  const store = useWorkspace(pinia)
+  store.data.saved = saved
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: SavedPage }, { path: '/optimizer', component: { render: () => null } }] })
+  await router.push('/')
+  await router.isReady()
+  const host = document.createElement('div')
+  document.body.append(host)
+  app = createApp({ render: () => h(SavedPage) })
+  app.use(pinia).use(router).mount(host)
+  await settle()
+  return store
+}
+function button(label: string) {
+  const result = [...document.querySelectorAll<HTMLButtonElement>('button')].find((node) => node.getAttribute('aria-label') === label || node.textContent?.trim() === label)
+  expect(result, label).toBeDefined()
+  return result!
+}
+async function selectCharacter(key: string) {
+  button('按角色筛选收藏').click()
+  await settle()
+  const card = document.querySelector<HTMLButtonElement>(`[data-character-key="${key}"]`)!
+  expect(card).not.toBeNull()
+  card.click()
+  await settle()
+}
+
+describe('saved builds page', () => {
+  it('counts every saved build, ranks three characters and paginates without an active snapshot', async () => {
+    await mountPage(Array.from({ length: 13 }, (_, index) => savedFixture(index, index < 7 ? 'RaidenShogun' : index < 10 ? 'Lisa' : index < 12 ? 'Kaeya' : 'Diluc')))
+    expect(document.querySelector('.saved-total')?.textContent).toContain('13')
+    const ranking = [...document.querySelectorAll('.saved-character-count')].map((node) => node.textContent)
+    expect(ranking).toHaveLength(3)
+    expect(ranking[0]).toContain(gameName('characters', 'RaidenShogun'))
+    expect(ranking[1]).toContain(gameName('characters', 'Lisa'))
+    expect(ranking[2]).toContain(gameName('characters', 'Kaeya'))
+    expect(document.querySelectorAll('.saved-entry')).toHaveLength(10)
+    button('下一页').click()
+    await settle()
+    expect(document.querySelectorAll('.saved-entry')).toHaveLength(3)
+    await selectCharacter('Lisa')
+    expect(document.querySelectorAll('.saved-entry')).toHaveLength(3)
+    expect(document.querySelector('.pagination')?.textContent).toContain('1 / 1')
+    expect(document.querySelector('.saved-total')?.textContent).toContain('13')
+    button('清除筛选').click()
+    await settle()
+    expect(document.querySelectorAll('.saved-entry')).toHaveLength(10)
+  })
+
+  it('uses saved equipment for cards and GOOD export after current equipment changes', async () => {
+    const saved = savedFixture(1)
+    const download = vi.spyOn(importModule, 'downloadJson').mockImplementation(() => {})
+    const store = await mountPage([saved])
+    store.data.config.characterKey = 'Lisa'
+    store.data.config.weaponId = 'different-weapon'
+    await settle()
+    expect(document.querySelectorAll('.artifact-card')).toHaveLength(5)
+    expect(document.querySelector('.saved-weapon-card')?.textContent).toContain(gameName('weapons', saved.weapon!.key))
+    expect(document.querySelector('.optimizer-save')).toBeNull()
+    button('导出方案').click()
+    expect(download).toHaveBeenCalledWith(expect.objectContaining({
+      characters: [saved.character], weapons: [{ ...saved.weapon, location: saved.character.key }],
+      artifacts: saved.artifacts.map((artifact) => ({ ...artifact, location: saved.character.key })),
+    }), 'RaidenShogun-build-1.json')
+  })
+
+  it('restores failed deletions, preserves the filter and updates totals after a successful retry', async () => {
+    const store = await mountPage([savedFixture(1), savedFixture(2, 'Lisa')])
+    await selectCharacter('RaidenShogun')
+    button('删除收藏 收藏 1').click()
+    vi.mocked(saveWorkspace).mockRejectedValueOnce(new Error('disk unavailable'))
+    button('确认删除').click()
+    await settle()
+    expect(store.data.saved).toHaveLength(2)
+    expect(document.querySelector('.saved-entry input')?.getAttribute('id')).toBe('saved-saved-1')
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('删除失败')
+    button('确认删除').click()
+    await settle()
+    expect(store.data.saved).toHaveLength(1)
+    expect(document.querySelector('.saved-total')?.textContent).toContain('1')
+    expect(button('按角色筛选收藏').textContent).toContain('全部角色')
+  })
+
+  it('shows an empty state and a visible rename persistence error', async () => {
+    const store = await mountPage([])
+    expect(document.querySelector('.empty-state')?.textContent).toContain('去计算配装')
+    store.data.saved.push({ ...savedFixture(1), weapon: null })
+    await settle()
+    expect(document.querySelector('.saved-weapon-card')?.textContent).toContain('未装备武器')
+    vi.mocked(saveWorkspace).mockRejectedValueOnce(new Error('disk unavailable'))
+    const input = document.querySelector<HTMLInputElement>('.saved-heading input')!
+    input.value = '新的方案名称'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle()
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('方案名称保存失败')
+  })
+})

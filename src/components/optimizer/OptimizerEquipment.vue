@@ -14,6 +14,7 @@ const props = defineProps<{
   inventory: Inventory
   config: SearchConfig
   selection?: 'character' | 'weapon'
+  characterFilter?: boolean
 }>()
 const emit = defineEmits<{ selected: [] }>()
 const sortIdPrefix = computed(() => (props.selection ? 'optimizer-quick' : 'optimizer'))
@@ -112,6 +113,10 @@ watch(
 )
 function selectCharacter(key: string) {
   props.config.characterKey = key
+  if (props.characterFilter) {
+    emit('selected')
+    return
+  }
   const current = props.inventory.weapons.find((w) => w.id === props.config.weaponId)
   if (current && weaponInfo(current.key)?.type !== characterInfo(key)?.weapon) {
     props.config.weaponId =
@@ -236,9 +241,9 @@ function clearCharacterFilters() {
             :data-character-key="character.key"
             :aria-label="`选择角色 ${gameName('characters', character.key)}`"
             :aria-pressed="config.characterKey === character.key"
-            :disabled="!hasCharacterStats(character.key)"
+            :disabled="!characterFilter && !hasCharacterStats(character.key)"
             :title="
-              hasCharacterStats(character.key)
+              characterFilter || hasCharacterStats(character.key)
                 ? `${gameName('characters', character.key)} / Lv.${character.level} / ${character.constellation} 命`
                 : '缺少角色数值，暂不可计算'
             "
