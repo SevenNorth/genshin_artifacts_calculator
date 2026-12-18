@@ -19,13 +19,14 @@ import {
   type Inventory,
 } from '../domain/types'
 import { filterPool, validateConfig, validateConfigStep } from '../domain/solver'
-import { buildEquipmentKey, type BuildPreview } from '../domain/build-preview'
+import { buildEquipmentKey, type BuildView } from '../domain/build-view'
 import { toast } from 'vue-sonner'
 import { characterInfo, weaponInfo, gameName, slotNames, metricNames } from '../data/game'
 import { randomUUID } from '../utils/randomUUID'
 import OptimizerConfig from '../components/optimizer/OptimizerConfig.vue'
 import OptimizerResults from '../components/optimizer/OptimizerResults.vue'
 import OptimizerQuickEquipment from '../components/optimizer/OptimizerQuickEquipment.vue'
+import OptimizerFormulaTooltip from '../components/optimizer/OptimizerFormulaTooltip.vue'
 import UiEmpty from '../components/ui/UiEmpty.vue'
 import UiSelect from '../components/ui/UiSelect.vue'
 
@@ -53,28 +54,21 @@ watch(
 const report = ref<SearchReport | null>(null)
 const reportConfig = ref<SearchConfig>()
 const reportSnapshot = ref<Snapshot>()
-const previewWeaponId = ref('')
 const displaySort = ref<Metric | 'expectation'>('expectation')
 const displayDirection = ref<'asc' | 'desc'>('desc')
-const showWeapon = ref(false)
-const showCharacter = ref(false)
 const savingBuildKeys = ref(new Set<string>())
 const savedBuildKeys = computed(() => new Set(store.data.saved.map(
   (build) => buildEquipmentKey(build.snapshotId, build.config, build.result.ids),
 )))
 const emptyInventory: Inventory = { characters: [], weapons: [], artifacts: [] }
-const previewConfig = computed(() => ({
-  ...(reportConfig.value ?? defaultConfig()),
-  weaponId: previewWeaponId.value,
-}))
+const emptyConfig = defaultConfig()
 watch(reportConfig, (value) => {
-  previewWeaponId.value = value?.weaponId ?? ''
   displaySort.value = value?.sortBy ?? 'expectation'
   displayDirection.value = value?.direction ?? 'desc'
 })
 const running = ref(false)
 const error = ref('')
-const previewError = ref('')
+const resultError = ref('')
 const stale = ref(false)
 const cancelled = ref(false)
 let worker: Worker | undefined
@@ -214,7 +208,7 @@ function run() {
     error.value = cause instanceof Error ? cause.message : String(cause)
   }
 }
-async function save(build: BuildPreview) {
+async function save(build: BuildView) {
   const character = reportSnapshot.value?.inventory.characters.find(
     (c) => c.key === reportConfig.value?.characterKey,
   )
@@ -267,11 +261,8 @@ async function save(build: BuildPreview) {
         :inventory="
           view === 'config' ? store.active.inventory : (reportSnapshot?.inventory ?? emptyInventory)
         "
-        :config="view === 'config' ? config : previewConfig"
-        :preview="view === 'results'"
-        :disabled="view === 'results' && (running || !report)"
-        :search-weapon-id="reportConfig?.weaponId"
-        @preview-weapon="previewWeaponId = $event"
+        :config="view === 'config' ? config : (reportConfig ?? emptyConfig)"
+        :locked="view === 'results'"
       />
       <div v-show="view === 'results'" class="optimizer-result-toolbar">
         <div class="optimizer-toolbar-group optimizer-result-sort" role="group" aria-label="结果排序">
@@ -292,10 +283,9 @@ async function save(build: BuildPreview) {
             ]"
           /></label>
         </div>
-        <div class="optimizer-toolbar-group optimizer-result-sources" role="group" aria-label="面板来源明细">
-          <label class="checkbox-line"><input v-model="showWeapon" type="checkbox" /><span>武器数值</span></label>
-          <label class="checkbox-line"><input v-model="showCharacter" type="checkbox" /><span>人物基础属性</span></label>
-        </div>
+      </div>
+      <div class="optimizer-toolbar-group">
+        <OptimizerFormulaTooltip />
       </div>
       <div class="optimizer-toolbar-group optimizer-toolbar-actions" role="group" aria-label="搜索操作">
         <div ref="countField" class="optimizer-count-field">
@@ -349,8 +339,8 @@ async function save(build: BuildPreview) {
       </div>
       <div class="optimizer-toolbar-status" aria-live="polite">
         <p v-if="countError" class="error-message" role="alert">{{ countError }}</p>
-        <p v-if="error || (view === 'results' && previewError)" class="error-message" role="alert">
-          {{ error || previewError }}
+        <p v-if="error || (view === 'results' && resultError)" class="error-message" role="alert">
+          {{ error || resultError }}
         </p>
         <p v-if="cancelled && stale && view === 'config'" class="banner warning">
           条件已修改，搜索已停止。结果视图保留上次已找到的方案。
@@ -374,11 +364,8 @@ async function save(build: BuildPreview) {
       @select-equipment="quickEquipment?.openSelection($event)"
     />
     <OptimizerResults
-      v-model:preview-weapon-id="previewWeaponId"
       :display-sort="displaySort"
       :direction="displayDirection"
-      :show-weapon="showWeapon"
-      :show-character="showCharacter"
       :saved-build-keys="savedBuildKeys"
       :saving-build-keys="savingBuildKeys"
       v-show="view === 'results'"
@@ -387,7 +374,7 @@ async function save(build: BuildPreview) {
       :report="report"
       :running="running"
       :error="error"
-      @preview-error="previewError = $event"
+      @result-error="resultError = $event"
       @save="save"
     />
   </div>

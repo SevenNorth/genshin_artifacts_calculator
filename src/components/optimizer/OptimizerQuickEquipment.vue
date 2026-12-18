@@ -11,15 +11,10 @@ import OptimizerEquipment from './OptimizerEquipment.vue'
 const props = defineProps<{
   inventory: Inventory
   config: SearchConfig
-  preview?: boolean
-  disabled?: boolean
-  searchWeaponId?: string
+  locked?: boolean
 }>()
-const emit = defineEmits<{ previewWeapon: [id: string] }>()
 type Selection = 'character' | 'weapon'
 const active = ref<Selection | null>(null)
-// 结果选择器只提交武器 ID，不能直接修改传入的报告预览条件。
-const pickerConfig = computed(() => (props.preview ? { ...props.config } : props.config))
 const character = computed(() =>
   props.inventory.characters.find((c) => c.key === props.config.characterKey),
 )
@@ -27,36 +22,29 @@ const weapon = computed(() => props.inventory.weapons.find((w) => w.id === props
 const characterName = computed(() =>
   character.value
     ? gameName('characters', character.value.key)
-    : props.preview
+    : props.locked
       ? '暂无计算角色'
       : '选择角色',
 )
 const weaponName = computed(() =>
   weapon.value
     ? gameName('weapons', weapon.value.key)
-    : props.preview && !character.value
+    : props.locked && !character.value
       ? '暂无计算武器'
       : '不装备武器',
 )
-const isWeaponPreview = computed(
-  () =>
-    props.preview &&
-    props.searchWeaponId !== undefined &&
-    props.config.weaponId !== props.searchWeaponId,
-)
 function isDisabled(selection: Selection) {
-  return props.disabled || (selection === 'character' ? props.preview : !character.value)
+  return props.locked || (selection === 'weapon' && !character.value)
 }
 function setOpen(selection: Selection, open: boolean) {
   if (open && !isDisabled(selection)) active.value = selection
   else if (active.value === selection) active.value = null
 }
 function onSelected() {
-  if (props.preview) emit('previewWeapon', pickerConfig.value.weaponId)
   active.value = null
 }
 defineExpose({ openSelection: (selection: Selection) => setOpen(selection, true) })
-watch([() => props.inventory, () => props.disabled, () => props.preview], () => {
+watch([() => props.inventory, () => props.locked], () => {
   active.value = null
 })
 </script>
@@ -77,8 +65,8 @@ watch([() => props.inventory, () => props.disabled, () => props.preview], () => 
           :disabled="isDisabled(selection)"
           :aria-label="
             selection === 'character'
-              ? `${preview ? '本次计算角色' : '快速切换角色'}：${characterName}`
-              : `${preview ? '预览武器' : '快速切换武器'}：${weaponName}`
+              ? `${locked ? '本次计算角色' : '快速切换角色'}：${characterName}`
+              : `${locked ? '本次计算武器' : '快速切换武器'}：${weaponName}`
           "
         >
           <template v-if="selection === 'character'">
@@ -103,9 +91,8 @@ watch([() => props.inventory, () => props.disabled, () => props.preview], () => 
             />
             <Swords v-else :size="24" aria-hidden="true" />
             <span>{{ weaponName }}</span>
-            <small v-if="isWeaponPreview" class="optimizer-preview-label">预览</small>
           </template>
-          <Lock v-if="selection === 'character' && preview" :size="12" aria-hidden="true" />
+          <Lock v-if="locked" :size="12" aria-hidden="true" />
           <ChevronDown v-else :size="12" aria-hidden="true" />
         </button>
       </PopoverTrigger>
@@ -127,20 +114,11 @@ watch([() => props.inventory, () => props.disabled, () => props.preview], () => 
         </button>
         <OptimizerEquipment
           :inventory="inventory"
-          :config="pickerConfig"
+          :config="config"
           :selection="selection"
           @selected="onSelected"
         />
       </PopoverContent>
     </Popover>
-    <button
-      v-if="isWeaponPreview"
-      type="button"
-      class="text-button optimizer-restore-weapon"
-      :disabled="disabled"
-      @click="emit('previewWeapon', searchWeaponId!)"
-    >
-      恢复搜索武器
-    </button>
   </div>
 </template>

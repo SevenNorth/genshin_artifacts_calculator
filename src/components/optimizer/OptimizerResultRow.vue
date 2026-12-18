@@ -2,40 +2,38 @@
 import { computed } from 'vue'
 import { Bookmark, Check, Download } from 'lucide-vue-next'
 import { TooltipRoot, TooltipTrigger, TooltipPortal, TooltipContent } from 'reka-ui'
-import { characterStats, weaponStats, displayStat, type StatValues } from '@gdt/game-data/stats'
-import type { BuildPreview } from '../../domain/build-preview'
+import type { BuildView } from '../../domain/build-view'
 import type { Character, Metric } from '../../domain/types'
 import { downloadJson } from '../../domain/import'
-import { formatMetric, formatSub, gameName, metricNames, statName } from '../../data/game'
+import { formatMetric, gameName, metricNames } from '../../data/game'
 import ArtifactCard from '../ArtifactCard.vue'
 
 const props = defineProps<{
-  build: BuildPreview
+  build: BuildView
   character: Character
-  showWeapon: boolean
-  showCharacter: boolean
-  isPreview: boolean
   isSaved: boolean
   isSaving: boolean
 }>()
-defineEmits<{ save: [build: BuildPreview] }>()
+defineEmits<{ save: [build: BuildView] }>()
 const metrics = computed(() => [
   ...new Set<Metric>([
-    ...props.build.config.targets.map((t) => t.key),
+    'hp',
     'atk',
+    'def',
     'critRate',
     'critDmg',
-    'er',
-    'hp',
-    'def',
     'em',
+    'er',
+    ...props.build.config.targets.map((t) => t.key),
   ]),
 ])
 const metricRows = computed(() => metrics.value.map((metric) => {
   const gap = props.build.result.gaps.find((gap) => gap.key === metric)
+  const isTarget = props.build.config.targets.some((target) => target.key === metric && (target.min !== null || target.max !== null))
   return {
     metric,
     gap,
+    isTarget,
     description: gap
       ? `${metricNames[metric]}${gap.side === 'min' ? '还差' : '超出上限'} ${formatMetric(metric, Math.abs(gap.delta))}`
       : '',
@@ -49,24 +47,6 @@ const sets = computed(() => {
     .map(([key, count]) => `${gameName('sets', key)} ${count}`)
     .join(' / ')
 })
-const baseNames: Record<string, string> = {
-  baseHp: '基础生命',
-  baseAtk: '基础攻击',
-  baseDef: '基础防御',
-}
-function sourceRows(values: StatValues) {
-  return Object.entries(values)
-    .filter(([, value]) => value !== 0)
-    .map(([key, value]) => ({
-      key,
-      label: baseNames[key] ?? statName(key),
-      value: formatSub(key, displayStat(key, value)),
-    }))
-}
-const characterSource = computed(() => sourceRows(characterStats(props.character)))
-const weaponSource = computed(() =>
-  props.build.weapon ? sourceRows(weaponStats(props.build.weapon)) : [],
-)
 function exportGood() {
   downloadJson(
     {
@@ -87,15 +67,14 @@ function exportGood() {
       <div class="optimizer-build-heading">
         <strong>方案 {{ build.rank }}</strong
         ><span class="pill" :class="build.result.distance === 0 ? 'success' : 'warning-pill'"
-          >{{ isPreview ? '预览' : ''
-          }}{{ build.result.distance === 0 ? '全部达标' : '接近目标' }}</span
+          >{{ build.result.distance === 0 ? '全部达标' : '接近目标' }}</span
         >
       </div>
       <p class="optimizer-build-sets">{{ sets }}</p>
       <dl class="optimizer-build-stats">
         <TooltipRoot v-for="row in metricRows" :key="row.metric" :disabled="!row.gap">
           <TooltipTrigger as-child>
-            <div class="optimizer-build-stat-row" :class="{ 'is-unmet': !!row.gap }" :tabindex="row.gap ? 0 : undefined">
+            <div class="optimizer-build-stat-row" :class="{ 'is-target': row.isTarget, 'is-unmet': !!row.gap }" :tabindex="row.gap ? 0 : undefined">
               <dt>{{ metricNames[row.metric] }}</dt>
               <dd :data-metric="row.metric">{{ formatMetric(row.metric, build.result.stats[row.metric]) }}</dd>
             </div>
@@ -105,35 +84,6 @@ function exportGood() {
           </TooltipPortal>
         </TooltipRoot>
       </dl>
-      <section v-if="showWeapon" class="optimizer-stat-source">
-        <strong>武器数值</strong>
-        <p>
-          {{
-            build.weapon
-              ? `${gameName('weapons', build.weapon.key)} · Lv.${build.weapon.level} · 精${build.weapon.refinement}`
-              : '不装备武器'
-          }}
-        </p>
-        <dl>
-          <template v-for="row in weaponSource" :key="row.key"
-            ><dt>{{ row.label }}</dt>
-            <dd>{{ row.value }}</dd></template
-          >
-        </dl>
-      </section>
-      <section v-if="showCharacter" class="optimizer-stat-source">
-        <strong>人物基础属性</strong>
-        <p>
-          {{ gameName('characters', character.key) }} · Lv.{{ character.level }} · 突破
-          {{ character.ascension }}
-        </p>
-        <dl>
-          <template v-for="row in characterSource" :key="row.key"
-            ><dt>{{ row.label }}</dt>
-            <dd>{{ row.value }}</dd></template
-          >
-        </dl>
-      </section>
       <div class="optimizer-build-actions">
         <button type="button" class="text-button optimizer-save" :class="{ 'is-saved': isSaved }" :disabled="isSaved || isSaving" @click="$emit('save', build)">
           <Check v-if="isSaved" :size="14" /><Bookmark v-else :size="14" />{{ isSaving ? '收藏中' : isSaved ? '已收藏' : '收藏' }}</button

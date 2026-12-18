@@ -6,34 +6,45 @@
 
 - 状态：in progress。结果顶部精简与操作上移、卡片未激活词条和次数展示已实现，待用户人工确认；方案整体布局继续按反馈推进。
 - 当前基线：配装配置直接展示三栏条件，角色和武器统一通过顶部卡片弹层选择；独立选择步骤与数字导航已移除。配置页和统一顶部入口本轮已完成，用户确认所需人工验收均已完成，详见 [验收记录](changes/completed/optimizer-unified-controls/progress.md)。
-- 下一步：人工确认收藏 Sonner 提示及按钮状态、未达标红色文字与行 Tooltip、换武器后无提示条；之后再按用户反馈讨论武器切换预览和两个来源明细开关。配置页无待完成事项。
-- 已有结果行为：每行是一套方案，前部面板、后部五件圣遗物，每页 10 套；支持已保留方案排序、来源明细、达标 / 缺口、收藏和 GOOD 导出。顶部结果角色固定，武器可预览并恢复。
-- 接续边界：沿用 [README 的使用和计算规则](README.md#使用)。结果始终使用报告快照；预览不改配置、不重搜、不重排；收藏 / 导出使用预览武器及其面板；重新计算提交配置条件。搜索仍在 Worker 执行，不设自动时限。
-- 最近自动化：类型检查及卡片、角色弹窗与详情、圣遗物页、配装页、导入存储、搜索定向测试 7 个文件共 76 项通过；未运行全量测试或生产构建。用户人工验收和自动化证据分别记录，不将本轮确认扩大为核心算法与性能已完成验收。
+- 下一步：人工确认结果角色与武器锁定、两个来源开关移除、公式 Tooltip、固定属性顺序与目标强调色；随后继续用户提出的结果页反馈。配置页无待完成事项。
+- 已有结果行为：每行是一套方案，前部面板、后部五件圣遗物，每页 10 套；支持已保留方案排序、达标 / 缺口、收藏和 GOOD 导出。结果角色与武器均锁定，不再提供预览及来源明细；顶部公式图标展示计算口径，目标属性使用强调色，未达标红色优先。
+- 接续边界：沿用 [README 的使用和计算规则](README.md#使用)。结果、收藏和导出始终使用报告快照中的角色、武器与装备；重新计算提交配置条件，结果属性顺序独立于目标顺序。搜索仍在 Worker 执行，不设自动时限。
+- 最近自动化：类型检查及配装页、装备选择、方案身份、搜索、导入存储定向测试 5 个文件共 64 项通过；未运行全量测试或生产构建。用户人工验收和自动化证据分别记录，不将本轮确认扩大为核心算法与性能已完成验收。
 - 开发方式：按 AGENTS.md 读取相关源码和记录；界面由用户确认，未经明确授权不打开、读取或操作浏览器。已有配置页选中背景、内部焦点提示、禁止文字拖选等风格继续沿用。
 - 后续独立事项：核心配装算法及性能集中梳理、总览和收藏页按用户后续指令推进，本轮不扩展范围。
 - 推进顺序：先整理结果顶部的信息层级与重复操作，再调整单套面板和五件圣遗物的布局，最后核对排序分页、搜索中 / 停止 / 旧条件 / 空结果 / 错误状态及收藏导出。以现有实现为基础，每轮按用户反馈收敛。
 - 接续基线复核：提交 `6ef984a`，复核开始时工作区干净；本次重新执行 `npm run type-check` 及配装页、装备选择、预览领域定向测试，3 个文件共 28 项通过。未运行全量测试或生产构建，未操作浏览器；现有视觉验收结论仍以用户此前确认为准。
 - 阻塞：无。
-- 最近更新：2026-12-17。
+- 最近更新：2026-12-18。
 
 新对话优先阅读以下文件：
 
 | 内容 | 入口 |
 |---|---|
-| 页面工具栏、报告快照、Worker 生命周期、预览武器状态 | [OptimizerPage.vue](src/pages/OptimizerPage.vue) |
-| 结果排序、分页、预览面板和状态展示 | [OptimizerResults.vue](src/components/optimizer/OptimizerResults.vue) |
+| 页面工具栏、报告快照、Worker 生命周期和收藏状态 | [OptimizerPage.vue](src/pages/OptimizerPage.vue) |
+| 结果排序、分页、报告面板和状态展示 | [OptimizerResults.vue](src/components/optimizer/OptimizerResults.vue) |
 | 单套方案的面板和五件圣遗物 | [OptimizerResultRow.vue](src/components/optimizer/OptimizerResultRow.vue) |
-| 顶部选择、锁定与预览弹层 | [OptimizerQuickEquipment.vue](src/components/optimizer/OptimizerQuickEquipment.vue) |
-| 领域重算与搜索排序 | [build-preview.ts](src/domain/build-preview.ts)、[solver.ts](src/domain/solver.ts) |
+| 顶部选择与结果装备锁定 | [OptimizerQuickEquipment.vue](src/components/optimizer/OptimizerQuickEquipment.vue) |
+| 公式说明与 Tooltip | [OptimizerFormulaTooltip.vue](src/components/optimizer/OptimizerFormulaTooltip.vue) |
+| 方案展示类型、装备身份与搜索排序 | [build-view.ts](src/domain/build-view.ts)、[solver.ts](src/domain/solver.ts) |
 | 页面样式 | [optimizer.css](src/optimizer.css) |
-| 回归测试 | [optimizer-page.test.ts](tests/optimizer-page.test.ts)、[build-preview.test.ts](tests/build-preview.test.ts)、[optimizer-equipment.test.ts](tests/optimizer-equipment.test.ts) |
+| 回归测试 | [optimizer-page.test.ts](tests/optimizer-page.test.ts)、[build-view.test.ts](tests/build-view.test.ts)、[optimizer-equipment.test.ts](tests/optimizer-equipment.test.ts) |
 
 ## 历史记录说明
 
 下方按任务保留当时的实现、自动化和人工验收状态；早期的步骤方案、尺寸及待确认事项可能已被后续反馈替代。当前行为以 README 为准，最新验收与下一步以上方接续记录为准。
 
 ## 已完成任务
+
+### 结果装备锁定、公式说明与目标属性展示（2026-12-18）
+
+- 状态：实现完成，待人工确认。
+- 已完成：删除武器数值与人物基础属性开关和明细，结果页角色与武器始终锁定，移除武器预览、恢复入口及其状态和领域重算代码。收藏 / 导出仍使用报告快照。顶部新增计算器图标，通过 Tooltip 展示公式、百分比合并和常驻计算范围；属性固定按生命、攻击、防御、暴击率、暴击伤害、精通、充能排列，额外目标追加。按用户确认，仅上下限至少一侧已设置的目标属性以主题色强调，未达标红色优先；"充能伤害" 按元素充能效率处理。
+- 清理：移除已无用途的预览与来源样式，`build-preview.ts` 收敛为 `build-view.ts`，保留展示类型与收藏装备身份；删除预览专用测试，保留逐步校验并增加身份隔离验证。不修改算法、库存、收藏或备份格式。
+- 验证：`npm run type-check`、配装页 / 装备选择 / 方案身份 / 搜索 / 导入存储 5 个定向测试文件共 64 项及 `git diff --check` 通过。覆盖无报告 / 搜索中 / 完成后锁定、配置与报告隔离、收藏导出报告武器、分页排序、公式悬停与 Esc、固定属性顺序和额外目标、空目标不强调、目标优先级与错误 Tooltip。
+- 阻塞：无。未运行全量测试、生产构建或操作浏览器。
+- 下一步：用户人工确认锁定外观、公式 Tooltip 在窄屏下的排版、属性顺序及明暗主题的目标 / 错误颜色。
+- 方案与记录：[方案](changes/active/optimizer-result-locked/proposal.md)、[任务](changes/active/optimizer-result-locked/tasks.md)、[进度](changes/active/optimizer-result-locked/progress.md)。
 
 ### 计算器同步原神 7.3 数据并评估影响（2026-12-18）
 

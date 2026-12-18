@@ -8,7 +8,7 @@ import {
   type Snapshot,
 } from '../../domain/types'
 import { compareBuilds, rate } from '../../domain/solver'
-import { previewBuild, buildEquipmentKey, type BuildPreview } from '../../domain/build-preview'
+import { buildEquipmentKey, type BuildView } from '../../domain/build-view'
 import OptimizerResultRow from './OptimizerResultRow.vue'
 
 const props = defineProps<{
@@ -19,13 +19,10 @@ const props = defineProps<{
   error: string
   displaySort: Metric | 'expectation'
   direction: 'asc' | 'desc'
-  showWeapon: boolean
-  showCharacter: boolean
   savedBuildKeys: ReadonlySet<string>
   savingBuildKeys: ReadonlySet<string>
 }>()
-const emit = defineEmits<{ save: [build: BuildPreview]; previewError: [message: string] }>()
-const previewWeaponId = defineModel<string>('previewWeaponId', { required: true })
+const emit = defineEmits<{ save: [build: BuildView]; resultError: [message: string] }>()
 const page = ref(1)
 const pageSize = 10
 const searchProgress = computed(() => {
@@ -37,14 +34,7 @@ const searchProgress = computed(() => {
 const character = computed(() =>
   props.snapshot?.inventory.characters.find((c) => c.key === props.config?.characterKey),
 )
-const previewWeapon = computed(
-  () => props.snapshot?.inventory.weapons.find((w) => w.id === previewWeaponId.value) ?? null,
-)
-const isPreview = computed(() => !!props.config && previewWeaponId.value !== props.config.weaponId)
 const results = ref<HTMLElement>()
-const previewConfig = computed(() =>
-  props.config ? { ...props.config, weaponId: previewWeaponId.value } : undefined,
-)
 watch(
   () => props.config,
   () => {
@@ -73,9 +63,11 @@ const pages = computed(() => Math.max(1, Math.ceil(ordered.value.length / pageSi
 watch(pages, (count) => {
   page.value = Math.min(page.value, count)
 })
-const previews = computed((): { builds: BuildPreview[]; error: string } => {
-  if (!character.value || !previewConfig.value || !props.snapshot) return { builds: [], error: '' }
+const resultBuilds = computed((): { builds: BuildView[]; error: string } => {
+  if (!character.value || !props.config || !props.snapshot) return { builds: [], error: '' }
   try {
+    const config = props.config
+    const weapon = props.snapshot.inventory.weapons.find((weapon) => weapon.id === config.weaponId) ?? null
     const artifactsById = new Map(props.snapshot.inventory.artifacts.map((a) => [a.id, a]))
     const builds = ordered.value
       .slice((page.value - 1) * pageSize, page.value * pageSize)
@@ -86,18 +78,10 @@ const previews = computed((): { builds: BuildPreview[]; error: string } => {
           return artifact
         })
         return {
-          result: isPreview.value
-            ? previewBuild(
-                result,
-                character.value!,
-                previewWeapon.value,
-                artifacts,
-                previewConfig.value!,
-              )
-            : result,
+          result,
           artifacts,
-          config: previewConfig.value!,
-          weapon: previewWeapon.value,
+          config,
+          weapon,
           rank: (page.value - 1) * pageSize + index + 1,
         }
       })
@@ -106,7 +90,7 @@ const previews = computed((): { builds: BuildPreview[]; error: string } => {
     return { builds: [], error: cause instanceof Error ? cause.message : String(cause) }
   }
 })
-watch(() => previews.value.error, (message) => emit('previewError', message), { immediate: true })
+watch(() => resultBuilds.value.error, (message) => emit('resultError', message), { immediate: true })
 </script>
 <template>
   <section class="optimizer-result-view">
@@ -134,19 +118,16 @@ watch(() => previews.value.error, (message) => emit('previewError', message), { 
     </div>
     <div v-show="!running" ref="results" class="optimizer-result-list">
       <OptimizerResultRow
-        v-for="build in previews.builds"
+        v-for="build in resultBuilds.builds"
         :key="build.result.ids.join(',')"
         :build="build"
         :character="character!"
-        :show-weapon="showWeapon"
-        :show-character="showCharacter"
-        :is-preview="isPreview"
         :is-saving="savingBuildKeys.has(buildEquipmentKey(snapshot!.id, build.config, build.result.ids))"
         :is-saved="savedBuildKeys.has(buildEquipmentKey(snapshot!.id, build.config, build.result.ids)) && !savingBuildKeys.has(buildEquipmentKey(snapshot!.id, build.config, build.result.ids))"
         @save="$emit('save', $event)"
       />
       <div
-        v-if="!running && !previews.builds.length && !error && !previews.error"
+        v-if="!running && !resultBuilds.builds.length && !error && !resultBuilds.error"
         class="panel empty-state"
       >
         <p>

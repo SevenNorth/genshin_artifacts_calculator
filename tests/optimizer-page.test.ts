@@ -105,24 +105,6 @@ async function chooseSelect(id: string, text: string) {
   option.click()
   await settle()
 }
-async function choosePreviewWeapon(id: string) {
-  const trigger = document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!
-  expect(trigger.disabled).toBe(false)
-  trigger.click()
-  await vi.waitFor(() =>
-    expect(document.querySelector('.optimizer-equipment-popover')).not.toBeNull(),
-  )
-  const selector = id ? `[data-weapon-id="${id}"]` : '[aria-label="不装备武器"]'
-  document.querySelector<HTMLButtonElement>(`.optimizer-equipment-popover ${selector}`)!.click()
-  await vi.waitFor(() => expect(document.querySelector('.optimizer-equipment-popover')).toBeNull())
-  await settle()
-}
-function checkbox(text: string) {
-  return [...document.querySelectorAll('label')]
-    .find((l) => l.textContent?.trim() === text)!
-    .querySelector<HTMLInputElement>('input')!
-}
-
 describe('optimizer configuration and search lifecycle', () => {
   it('locks result equipment without a report or during search and opens the character picker on validation errors', async () => {
     const { store } = await mountPage()
@@ -164,7 +146,7 @@ describe('optimizer configuration and search lifecycle', () => {
       document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.disabled,
     ).toBe(true)
   })
-  it('keeps report character and weapon preview separate from edited configuration and recalculates using configuration', async () => {
+  it('locks report equipment independently of edited configuration and recalculates using configuration', async () => {
     const { store, snapshot } = await mountPage()
     store.data.snapshots[0]!.inventory.characters.push({
       ...snapshot.inventory.characters[0]!,
@@ -175,7 +157,6 @@ describe('optimizer configuration and search lifecycle', () => {
     const payload = worker.postMessage.mock.calls[0]![0]
     worker.send('done', solve(payload.inventory, payload.config))
     await settle()
-    const sourceConfig = JSON.parse(JSON.stringify(store.data.config))
     const reportOrder = () =>
       [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
         (row) => row.dataset.resultIds,
@@ -184,11 +165,8 @@ describe('optimizer configuration and search lifecycle', () => {
     expect(document.querySelector<HTMLButtonElement>('.optimizer-quick-trigger')!.disabled).toBe(
       true,
     )
-    const previewWeapon = snapshot.inventory.weapons[1]!
-    await choosePreviewWeapon(previewWeapon.id)
-    expect(store.data.config).toEqual(sourceConfig)
-    expect(reportOrder()).toEqual(originalOrder)
-    expect(document.querySelector('.optimizer-preview-label')?.textContent).toBe('预览')
+    const reportWeapon = snapshot.inventory.weapons[0]!
+    expect(document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.disabled).toBe(true)
     button('配置条件').click()
     await settle()
     expect(
@@ -217,24 +195,15 @@ describe('optimizer configuration and search lifecycle', () => {
       gameName('characters', 'RaidenShogun'),
     )
     expect(triggers[0]!.disabled).toBe(true)
-    expect(triggers[1]!.textContent).toContain(gameName('weapons', previewWeapon.key))
+    expect(triggers[1]!.textContent).toContain(gameName('weapons', reportWeapon.key))
+    expect(triggers[1]!.disabled).toBe(true)
     triggers[1]!.click()
-    await vi.waitFor(() =>
-      expect(document.querySelector('.optimizer-equipment-popover')).not.toBeNull(),
-    )
-    expect(
-      document.querySelector(
-        '.optimizer-equipment-popover [data-weapon-id="new-inventory-weapon"]',
-      ),
-    ).toBeNull()
-    document.querySelector<HTMLButtonElement>('[aria-label="关闭武器选择"]')!.click()
     await settle()
-    button('恢复搜索武器').click()
-    await settle()
+    expect(document.querySelector('.optimizer-equipment-popover')).toBeNull()
+    expect(document.querySelector('.optimizer-restore-weapon')).toBeNull()
     expect(store.data.config.characterKey).toBe('Lisa')
     expect(store.data.config.weaponId).toBe('')
     expect(reportOrder()).toEqual(originalOrder)
-    await choosePreviewWeapon(previewWeapon.id)
     button('重新计算').click()
     await settle()
     expect(SearchWorker.instances).toHaveLength(2)
@@ -679,9 +648,44 @@ describe('optimizer configuration and search lifecycle', () => {
   })
 })
 
-describe('result rows and weapon preview', () => {
+describe('result rows and locked equipment', () => {
+  it('explains panel formulas in a toolbar tooltip accessible by hover and Escape', async () => {
+    await mountPage()
+    const trigger = document.querySelector<HTMLButtonElement>('[aria-label="计算公式与范围"]')!
+    expect(trigger).not.toBeNull()
+    trigger.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('角色基础攻击 + 武器基础攻击'))
+    const content = document.querySelector('[role="tooltip"]')!.textContent!
+    expect(content).toContain('百分比先相加')
+    expect(content).toContain('100% + 各来源额外充能效率之和')
+    expect(content).toContain('套装常驻加成')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')).toBeNull())
+  })
+
+  it('highlights only bounded report targets, appends extra metrics and preserves the core metric order', async () => {
+    const { store } = await mountPage()
+    store.data.config.targets = [
+      { key: 'em', min: 0, max: null },
+      { key: 'atk', min: null, max: null },
+      { key: 'healing', min: 0, max: null },
+    ]
+    store.data.config.sortBy = 'def'
+    await settle()
+    const worker = await run()
+    const payload = worker.postMessage.mock.calls[0]![0]
+    worker.send('done', solve(payload.inventory, payload.config))
+    await settle()
+    const overview = document.querySelector('.optimizer-build-overview')!
+    expect([...overview.querySelectorAll<HTMLElement>('[data-metric]')].map((node) => node.dataset.metric)).toEqual(['hp', 'atk', 'def', 'critRate', 'critDmg', 'em', 'er', 'healing'])
+    const targets = () => [...overview.querySelectorAll<HTMLElement>('.is-target [data-metric]')].map((node) => node.dataset.metric)
+    expect(targets()).toEqual(['em', 'healing'])
+    store.data.config.targets = []
+    await settle()
+    expect(targets()).toEqual(['em', 'healing'])
+  })
   it('uses transient save feedback and tracks saved equipment only after persistence succeeds', async () => {
-    const { store, snapshot } = await mountPage()
+    const { store } = await mountPage()
     const worker = await run()
     const payload = worker.postMessage.mock.calls[0]![0]
     worker.send('done', solve(payload.inventory, payload.config))
@@ -702,21 +706,18 @@ describe('result rows and weapon preview', () => {
     expect(firstSave().disabled).toBe(true)
     expect(store.status).toBe('')
     expect(toast.success).toHaveBeenCalledWith('方案已收藏到本地。')
-    await choosePreviewWeapon(snapshot.inventory.weapons[1]!.id)
-    expect(firstSave().textContent?.trim()).toBe('收藏')
+    const secondSave = () => document.querySelectorAll<HTMLButtonElement>('.optimizer-save')[1]!
     vi.mocked(saveWorkspace).mockRejectedValueOnce(new Error('synthetic persistence failure'))
-    firstSave().click()
+    secondSave().click()
     await settle()
-    expect(firstSave().textContent?.trim()).toBe('收藏')
-    expect(firstSave().disabled).toBe(false)
+    expect(secondSave().textContent?.trim()).toBe('收藏')
+    expect(secondSave().disabled).toBe(false)
     expect(store.data.saved).toHaveLength(1)
     expect(toast.error).toHaveBeenCalledWith('收藏失败：synthetic persistence failure')
-    firstSave().click()
+    secondSave().click()
     await settle()
-    expect(firstSave().textContent).toContain('已收藏')
+    expect(secondSave().textContent).toContain('已收藏')
     expect(store.data.saved).toHaveLength(2)
-    button('恢复搜索武器').click()
-    await settle()
     expect(firstSave().textContent).toContain('已收藏')
     button('配置条件').click()
     await settle()
@@ -743,6 +744,7 @@ describe('result rows and weapon preview', () => {
     expect(overview.textContent).not.toContain('还差')
     const em = overview.querySelector<HTMLElement>('[data-metric="em"]')!.closest<HTMLElement>('.optimizer-build-stat-row')!
     expect(em.classList.contains('is-unmet')).toBe(true)
+    expect(em.classList.contains('is-target')).toBe(true)
     expect(em.querySelector('dt')?.textContent).toBe('元素精通')
     em.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
     const gap = report.results[0]!.gaps.find((gap) => gap.key === 'em')!
@@ -791,8 +793,8 @@ describe('result rows and weapon preview', () => {
     expect(document.querySelector('[role="alert"]')).toBeNull()
   })
 
-  it('paginates complete rows and keeps original-result sorting independent of preview', async () => {
-    const { store, snapshot } = await mountPage()
+  it('paginates complete rows and sorts retained search results without another search', async () => {
+    const { store } = await mountPage()
     store.data.config.count = 25
     await settle()
     const worker = await run()
@@ -805,26 +807,13 @@ describe('result rows and weapon preview', () => {
     button('下一页').click()
     await settle()
     expect(document.querySelector('.optimizer-build-heading strong')?.textContent).toContain('11')
-    const weapon = snapshot.inventory.weapons[1]!
-    await choosePreviewWeapon(weapon.id)
-    expect(document.querySelector('.optimizer-toolbar-status')?.textContent).not.toContain('预览武器：')
-    const order = [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
-      (row) => row.dataset.resultIds,
-    )
-    checkbox('武器数值').click()
-    await settle()
-    expect(
-      [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')].map(
-        (row) => row.dataset.resultIds,
-      ),
-    ).toEqual(order)
     await chooseSelect('display-sort', '攻击力')
     expect(document.querySelector('.optimizer-build-heading strong')?.textContent).toContain('1')
     expect(document.querySelectorAll('.optimizer-result-row')).toHaveLength(10)
     expect(SearchWorker.instances).toHaveLength(1)
   })
 
-  it('shows five details per row and toggles sources without changing panels', async () => {
+  it('shows five artifacts and final panels in a fixed metric order without source controls', async () => {
     const { snapshot } = await mountPage()
     for (const artifact of snapshot.inventory.artifacts)
       artifact.unactivatedSubstats = [{ key: 'def_', value: 7.3 }]
@@ -836,16 +825,12 @@ describe('result rows and weapon preview', () => {
     expect(row.querySelectorAll('.artifact-unactivated-stat')).toHaveLength(10)
     expect(row.querySelector('.artifact-unactivated-stat')?.getAttribute('title')).toContain('未激活')
     expect(document.querySelector('.optimizer-toolbar #display-sort')).not.toBeNull()
-    expect(document.querySelector('.optimizer-toolbar')?.contains(checkbox('武器数值'))).toBe(true)
+    expect(document.querySelectorAll('.optimizer-result-toolbar input[type="checkbox"]')).toHaveLength(0)
+    expect(row.querySelector('.optimizer-stat-source')).toBeNull()
     expect(row.querySelectorAll('.artifact-card')).toHaveLength(5)
-    const before = row.querySelector('[data-metric="atk"]')!.textContent
-    checkbox('武器数值').click()
-    checkbox('人物基础属性').click()
-    await settle()
-    expect(row.querySelectorAll('.optimizer-stat-source')).toHaveLength(2)
-    expect(row.querySelector('[data-metric="atk"]')!.textContent).toBe(before)
+    expect([...row.querySelectorAll<HTMLElement>('[data-metric]')].map((node) => node.dataset.metric)).toEqual(['hp', 'atk', 'def', 'critRate', 'critDmg', 'em', 'er'])
   })
-  it('previews another weapon without searching or reordering and saves/exports matching equipment', async () => {
+  it('saves and exports search-snapshot equipment even after configuration changes', async () => {
     const { store, snapshot } = await mountPage()
     const save = vi.spyOn(store, 'saveBuild').mockResolvedValue()
     const download = vi.spyOn(importModule, 'downloadJson').mockImplementation(() => {})
@@ -857,27 +842,24 @@ describe('result rows and weapon preview', () => {
     const rows = () => [...document.querySelectorAll<HTMLElement>('.optimizer-result-row')]
     const beforeOrder = rows().map((row) => row.dataset.resultIds)
     const beforeAtk = rows()[0]!.querySelector('[data-metric="atk"]')!.textContent
-    const weapon = snapshot.inventory.weapons[1]!
-    await choosePreviewWeapon(weapon.id)
-    await vi.waitFor(() =>
-      expect(rows()[0]!.querySelector('[data-metric="atk"]')!.textContent).not.toBe(beforeAtk),
-    )
+    const weapon = snapshot.inventory.weapons[0]!
+    store.data.config.weaponId = snapshot.inventory.weapons[1]!.id
+    await settle()
     expect(rows().map((row) => row.dataset.resultIds)).toEqual(beforeOrder)
     expect(SearchWorker.instances).toHaveLength(1)
-    expect(store.data.config.weaponId).toBe(snapshot.inventory.weapons[0]!.id)
+    expect(document.querySelectorAll<HTMLButtonElement>('.optimizer-quick-trigger')[1]!.disabled).toBe(true)
+    expect(rows()[0]!.querySelector('[data-metric="atk"]')!.textContent).toBe(beforeAtk)
     rows()[0]!.querySelector<HTMLButtonElement>('.optimizer-build-actions button')!.click()
     await settle()
     const saved = save.mock.calls[0]![0]
     expect(saved.weapon?.id).toBe(weapon.id)
     expect(saved.config.weaponId).toBe(weapon.id)
-    expect(saved.result.stats).not.toEqual(report.results[0]!.stats)
+    expect(saved.result.stats).toEqual(report.results[0]!.stats)
     rows()[0]!.querySelectorAll<HTMLButtonElement>('.optimizer-build-actions button')[1]!.click()
     expect(download).toHaveBeenCalledWith(
       expect.objectContaining({ weapons: [expect.objectContaining({ id: weapon.id })] }),
       expect.any(String),
     )
-    button('恢复搜索武器').click()
-    await settle()
     expect(rows()[0]!.querySelector('[data-metric="atk"]')!.textContent).toBe(beforeAtk)
   })
 })
