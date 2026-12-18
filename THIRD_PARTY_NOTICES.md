@@ -76,7 +76,7 @@ SOFTWARE.
 
 ## Game data
 
-Source: https://github.com/tawan475/teyvat.me-game-data (v7.2.11).
+Source: https://github.com/tawan475/teyvat.me-game-data (v7.3.1).
 
 The `@gdt/game-data` package is used as a dependency. Its code license and notices ship with the dependency. Game data, text, names and artwork remain the property of their respective owners; this application's source code does not grant rights to those assets. Images are loaded from the hosts resolved by this package, and are not bundled into this repository.
 

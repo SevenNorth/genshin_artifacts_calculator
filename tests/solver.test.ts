@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { computeStats } from '@gdt/game-data/stats'
+import { computeStats, setBonusStats } from '@gdt/game-data/stats'
+import { parseInventory } from '../src/domain/import'
 import { compareBuilds, filterPool, rate, solve, validateConfig } from '../src/domain/solver'
 import {
   defaultConfig,
@@ -63,6 +64,32 @@ function bruteForce(inventory: Inventory, c: SearchConfig): BuildResult[] {
   return all.sort((a, b) => compareBuilds(a, b, c)).slice(0, c.count)
 }
 describe('full-pool optimizer', () => {
+  it.each([
+    ['Anastasya', 'Silverdawn'],
+    ['Danica', 'TorrentsOfSpring'],
+    ['Danica', 'BlazingLionfang'],
+  ])('imports and searches 7.3 equipment with both new sets: %s / %s', (characterKey, weaponKey) => {
+    const raw = inventoryFixture(2)
+    raw.characters[0]!.key = characterKey
+    raw.weapons[0]!.key = weaponKey
+    raw.weapons[0]!.location = characterKey
+    raw.artifacts.forEach((artifact) => {
+      artifact.setKey = artifact.setKey === 'EmblemOfSeveredFate' ? 'EmpyreanSojourn' : 'EpochalAdvent'
+      artifact.location = ''
+    })
+    const { inventory, warnings } = parseInventory(raw)
+    expect(warnings).toEqual([])
+    const c: SearchConfig = {
+      ...config(), characterKey, setMode: 'twoTwo',
+      setA: 'EmpyreanSojourn', setB: 'EpochalAdvent',
+    }
+    const report = solve(inventory, c)
+    expect(report.complete).toBe(true)
+    expect(report.results.length).toBeGreaterThan(0)
+    expect(report.results).toEqual(bruteForce(inventory, c))
+    const artifacts = report.results[0]!.ids.map((id) => inventory.artifacts.find((a) => a.id === id)!)
+    expect(setBonusStats(artifacts)).toMatchObject({ enerRech_: 0.2, atk_: 0.18 })
+  })
   it('ignores one to three star artifacts even when legacy configuration includes them', () => {
     expect(defaultConfig().rarities).toEqual([4, 5])
     const inv = inventoryFixture(1)

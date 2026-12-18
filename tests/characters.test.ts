@@ -10,7 +10,7 @@ import {
 import { characterDetail, setDetail, weaponDetail } from '../src/data/details'
 import { characterWiki } from '../src/utils/wiki'
 import { locale, t } from '../src/i18n'
-import { gameName } from '../src/data/game'
+import { gameName, icon } from '../src/data/game'
 import { inventoryFixture } from './fixtures'
 
 afterEach(() => {
@@ -136,6 +136,22 @@ describe('character roster adaptation', () => {
 })
 
 describe('character localization and game descriptions', () => {
+  it.each([
+    ['character', 'Anastasya', '安娜丝塔夏', 'Anastasya'],
+    ['character', 'Danica', '达妮卡', 'Danica'],
+    ['weapon', 'BlazingLionfang', '炎烈狮牙', 'Blazing Lionfang'],
+    ['weapon', 'Silverdawn', '银昼', 'Silverdawn'],
+    ['weapon', 'TorrentsOfSpring', '春潮', 'Torrents of Spring'],
+    ['artifact', 'EmpyreanSojourn', '遥天奉翠华引', 'Empyrean Sojourn'],
+    ['artifact', 'EpochalAdvent', '肇史之遗', 'Epochal Advent'],
+  ] as const)('resolves 7.3 names, image URLs and bilingual details: %s / %s', async (kind, key, name, englishName) => {
+    const section = kind === 'character' ? 'characters' : kind === 'weapon' ? 'weapons' : 'sets'
+    expect(gameName(section, key, 'zh-CN')).toBe(name)
+    expect(gameName(section, key, 'en')).toBe(englishName)
+    expect(icon(kind, key)).toMatch(/^https:\/\//)
+    const load = kind === 'character' ? characterDetail : kind === 'weapon' ? weaponDetail : setDetail
+    for (const lang of ['zh-CN', 'en'] as const) expect(await load(key, lang)).toBeDefined()
+  })
   it('switches labels and names without changing the stable character key or Wiki destination', () => {
     const snapshot = createSnapshot(inventoryFixture(), 'synthetic.json')
     locale.value = 'en'
