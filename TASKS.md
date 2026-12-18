@@ -4,10 +4,10 @@
 
 ### GitHub Pages 部署（2026-12-18）
 
-- 状态：进行中，已启用 Pages 并设置仓库 About 的访问地址，待首次部署完成。
+- 状态：完成。已启用 Pages，仓库 About 的 Website 指向 https://sevennorth.github.io/genshin_artifacts_calculator/ 。
 - 已完成：新增 Pages 工作流，推送 master 或手动触发，Node 24 安装锁定依赖、构建并发布 dist；保留现有相对资源路径和 hash 路由；中英文 README 添加访问入口和部署说明。
-- 验证：本地 `npm run build` 通过（含 TypeScript 检查），保留原有主包大于 500 kB 提示；`git diff --check` 通过。未运行全量测试，未操作浏览器，线上可达性待通过 HTTP 和 GitHub API 核对，界面仍由用户人工确认。
-- 下一步：提交推送并跟进 Actions 结果。
+- 验证：本地 `npm run build` 通过（含 TypeScript 检查），保留原有主包大于 500 kB 提示；`git diff --check` 通过。提交 `72582d4` 的 [首次部署](https://github.com/SevenNorth/genshin_artifacts_calculator/actions/runs/50224950589) 构建和发布成功，线上首页返回 HTTP 200、标题正确，入口脚本及计算 Worker 返回 HTTP 200，GitHub API 确认 Website 已设置。未运行全量测试，未操作浏览器，界面仍由用户人工确认。
+- 下一步：正常推送 master 自动部署；用户可导入备份并人工确认线上功能。自定义域名与 CDN 尚未配置。
 
 ### 中英文 README 与功能收尾（2026-12-18）
 
