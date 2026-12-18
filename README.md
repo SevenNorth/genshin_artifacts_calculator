@@ -2,6 +2,8 @@
 
 [English](README.en.md)
 
+[在线使用](https://sevennorth.github.io/genshin_artifacts_calculator/)
+
 导入自己的原神角色、武器和圣遗物，在现有库存中搜索符合面板要求的配装。所有计算在浏览器中进行，无需登录，也没有库存上传或云同步。
 
 界面与库存浏览参考 [teyvat.me](https://teyvat.me/)，部分组件和逻辑改编自 [teyvat.me-tracker](https://github.com/tawan475/teyvat.me-tracker)。游戏数值与公式来自其 [teyvat.me-game-data](https://github.com/tawan475/teyvat.me-game-data)。感谢原作者开放源码。
@@ -107,6 +109,8 @@ npm run dev
 技术栈为 Vue 3、TypeScript、Vite、Pinia、Vue Router、Tailwind CSS 4 和 shadcn-vue。包名为 `genshin_artifacts_calculator`。
 
 ## 开发与检查
+
+GitHub Pages 部署由 [deploy-pages.yml](.github/workflows/deploy-pages.yml) 管理：推送到 `master` 后自动构建并发布，也可在 Actions 中手动运行。工作流使用 Node 24，通过 `npm ci` 安装锁定依赖，构建后发布 `dist/`。仓库 Pages 的来源需设为 GitHub Actions。
 
 ```sh
 npm run type-check

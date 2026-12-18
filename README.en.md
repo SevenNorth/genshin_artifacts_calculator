@@ -2,6 +2,8 @@
 
 [简体中文](README.md)
 
+[Open the app](https://sevennorth.github.io/genshin_artifacts_calculator/)
+
 Import your Genshin Impact characters, weapons, and artifacts, then search your inventory for builds that meet your stat requirements. Everything runs in the browser, with no login, inventory uploads, or cloud sync.
 
 The interface and inventory views are based on [teyvat.me](https://teyvat.me/), with components and logic adapted from [teyvat.me-tracker](https://github.com/tawan475/teyvat.me-tracker). Game stats and formulas come from [teyvat.me-game-data](https://github.com/tawan475/teyvat.me-game-data). Thanks to the original author for making these projects open source.
@@ -107,6 +109,8 @@ Installation and builds have previously been verified locally with Node 22.18.0 
 Built with Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS 4, and shadcn-vue. Package name: `genshin_artifacts_calculator`.
 
 ## Development and checks
+
+GitHub Pages deployment is defined in [deploy-pages.yml](.github/workflows/deploy-pages.yml). Pushes to `master` build and publish automatically; the workflow also supports manual runs from Actions. It uses Node 24, installs locked dependencies with `npm ci`, and publishes `dist/`. The repository's Pages source must be set to GitHub Actions.
 
 ```sh
 npm run type-check
