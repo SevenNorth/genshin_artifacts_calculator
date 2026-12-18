@@ -203,7 +203,7 @@ main:has(> .optimizer-workspace) {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: min(640px, calc(100vw - 24px));
+  width: min(688px, calc(100vw - 24px));
   height: min(560px, var(--reka-popover-content-available-height, 70vh));
   min-height: 0;
   padding: 16px;
@@ -241,6 +241,9 @@ main:has(> .optimizer-workspace) {
 }
 .optimizer-equipment-popover .optimizer-equipment-card[aria-pressed='true'] {
   box-shadow: none;
+}
+.optimizer-equipment-popover .optimizer-equipment-grid {
+  justify-content: space-between;
 }
 .optimizer-toolbar-actions > button {
   min-height: 40px;
