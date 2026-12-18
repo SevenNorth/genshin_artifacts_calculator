@@ -4,7 +4,7 @@
 
 [Open the app](https://sevennorth.github.io/genshin_artifacts_calculator/)
 
-[Releases](https://github.com/SevenNorth/genshin_artifacts_calculator/releases) | [Report an issue](https://github.com/SevenNorth/genshin_artifacts_calculator/issues)
+[v0.1.1 release notes](docs/releases/v0.1.1.md) | [All releases](https://github.com/SevenNorth/genshin_artifacts_calculator/releases) | [Report an issue](https://github.com/SevenNorth/genshin_artifacts_calculator/issues)
 
 Import your Genshin Impact characters, weapons, and artifacts, then search your inventory for builds that meet your stat requirements. Everything runs in the browser, with no login, inventory uploads, or cloud sync.
 
@@ -15,7 +15,8 @@ The interface and inventory views are based on [teyvat.me](https://teyvat.me/), 
 - **Build search**: choose a character, weapon, sets, main stats, and stat targets. Review each build's stats and five artifacts, save it, or export it as GOOD.
 - **Inventory browsing**: filter, sort, and switch views for characters, weapons, and artifacts. Inspect talents, constellations, weapon effects, artifact CV / RV, and inferred substat rolls.
 - **Snapshots**: import GOOD / Leyline JSON, group snapshots by UID, switch the active snapshot, and compare inventory counts within a group.
-- **Saved builds and backups**: save builds with their exact equipment instances, export individual snapshots or full backups, and restore snapshots, saved builds, and settings.
+- **Saved builds**: view totals and character rankings, filter by character, inspect complete equipment and hover details, rename, delete, or export GOOD.
+- **Backups**: export individual snapshots or full backups, and restore snapshots, saved builds, and settings.
 - **Appearance**: light and dark themes and a language setting. English currently covers shared navigation, the character page, and character details; other pages are not fully translated.
 
 ## Getting started
@@ -93,11 +94,11 @@ You can switch between configuration and results. Changing conditions during a s
 
 The saved-builds page shows the total number of builds and the three characters with the most saved builds. Ties are ordered by character key. The character picker reuses the calculator's element, rarity, and sorting controls and only lists characters with saved builds. Filtering does not change the top statistics.
 
-Builds appear in saved-list order, 10 per page, with their stat panel, weapon, and five artifacts. You can rename, delete, or export them as GOOD. Display and export use the character and equipment copies stored in the saved build, independently of the active snapshot.
+Builds appear in saved-list order, 10 per page, with their stat panel, weapon, and five artifacts. Statistics and filters stay at the top, pagination stays at the bottom, and the list scrolls between them. You can rename, delete, or export builds as GOOD. Failed deletions restore the record for retry; failed renames show a persistence error. Display and export use the character and equipment copies stored in the saved build, independently of the active snapshot.
 
 Hover over a weapon card for the same details used on the weapons page, including base stats, refinement effects, and lore. Refinement switches only preview descriptions and do not change the saved build. Hover over an artifact for its set bonuses and that piece's description. Keyboard focus also opens details; Escape closes them. Failed loads offer a retry.
 
-Artifact descriptions use a divider and italic text. Artifact hover details in the character dialog share this style. Opening an artifact on the artifacts page shows its piece description below the set name; inventory list cards do not display it.
+Artifact descriptions use a divider and italic text. Artifact hover details in the character dialog share this style. Opening an artifact on the artifacts page shows its piece description below the set name, with the card height adapting to its content; inventory list cards do not display it.
 
 ## Data and backups
 
