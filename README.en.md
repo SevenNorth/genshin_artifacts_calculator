@@ -4,6 +4,8 @@
 
 [Open the app](https://sevennorth.github.io/genshin_artifacts_calculator/)
 
+[Releases](https://github.com/SevenNorth/genshin_artifacts_calculator/releases) | [Report an issue](https://github.com/SevenNorth/genshin_artifacts_calculator/issues)
+
 Import your Genshin Impact characters, weapons, and artifacts, then search your inventory for builds that meet your stat requirements. Everything runs in the browser, with no login, inventory uploads, or cloud sync.
 
 The interface and inventory views are based on [teyvat.me](https://teyvat.me/), with components and logic adapted from [teyvat.me-tracker](https://github.com/tawan475/teyvat.me-tracker). Game stats and formulas come from [teyvat.me-game-data](https://github.com/tawan475/teyvat.me-game-data). Thanks to the original author for making these projects open source.
@@ -26,6 +28,18 @@ The interface and inventory views are based on [teyvat.me](https://teyvat.me/), 
 For collecting game data, see the third-party tool [teyvat.me-capture](https://github.com/tawan475/teyvat.me-capture). It is a separate project; this calculator has no built-in capture feature. Read its instructions and the risks below before using it.
 
 Exporting a build does not change equipment in the game. You must equip it yourself. Save any results you want to keep before refreshing or leaving the calculator.
+
+### Example: meet an ER target, then compare offensive stats
+
+Suppose you want a four-piece Emblem of Severed Fate build from your inventory, with at least 200% Energy Recharge and 60% CRIT Rate, ranked by "ATK × expected CRIT":
+
+1. Import your data and select the character and weapon you intend to use.
+2. Choose four-piece Emblem of Severed Fate. Leave sands, goblet, and circlet main stats unrestricted initially, and set rarity, level, and equipped-status filters as needed.
+3. Add two stat targets: a lower bound of `200` for Energy Recharge and `60` for CRIT Rate. Leave the upper bounds empty.
+4. Choose "ATK × expected CRIT" in descending order and keep `10` builds. Leave near matches off initially to see only builds meeting the targets.
+5. Let the search finish, then inspect all five artifacts and their current owners. If no build meets the targets, enable near matches to inspect the gaps, or adjust conditions and search again.
+
+These numbers illustrate the controls; they are not a character build recommendation. Emblem's conditional four-piece damage effect is outside this tool's permanent-stat scope. The ranking also excludes elemental damage bonuses, talent multipliers, and reactions. Save builds you want to keep, and run a new search when changing the optimization stat.
 
 ## Build calculator
 

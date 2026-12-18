@@ -2,6 +2,14 @@
 
 ## 当前任务
 
+### 仓库介绍与首版发布（2026-12-18）
+
+- 状态：文档完成，待提交推送及发布 v0.1.0。
+- 已完成：中英文 README 新增同一配装示例、版本与问题反馈入口；新增双语首版说明及社区介绍草稿。仓库 About 已使用中英文产品名，主题保留 genshin、genshin-impact、artifact-optimizer。
+- 范围：用户选择本轮不操作浏览器，真实界面截图稍后补；未添加占位截图或虚构结果。社区介绍尚未对外发布，等待确定平台和账号。
+- 验证：待检查文档链接与格式。本轮仅改 Markdown，不运行应用测试或构建，不操作浏览器。
+- 下一步：提交推送、创建 v0.1.0 Release 并确认 Pages 自动部署成功；后续补充真实截图。
+
 ### GitHub Pages 部署（2026-12-18）
 
 - 状态：完成。已启用 Pages，仓库 About 的 Website 指向 https://sevennorth.github.io/genshin_artifacts_calculator/ 。
